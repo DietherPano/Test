@@ -4,6 +4,7 @@ export function createProjectRepository(db) {
       users.login AS addedBy, users.id AS addedById,
       projects.user_id = :viewerId AS isMine,
       (SELECT COUNT(*) FROM likes WHERE project_id = projects.id) AS likes,
+      (SELECT COUNT(*) FROM comments WHERE project_id = projects.id) AS commentCount,
       EXISTS (
         SELECT 1 FROM likes WHERE project_id = projects.id AND user_id = :viewerId
       ) AS isLiked

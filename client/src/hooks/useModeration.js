@@ -25,12 +25,10 @@ export function useModeration(store) {
     overview,
     isBusy,
     error: error || loadError,
-    dismissReports: (projectId) => decide(() => api.dismissReports(projectId)),
-    removeProject: (projectId) =>
-      decide(async () => {
-        await api.removeProject(projectId);
-        return api.getModeration();
-      }),
+    dismissProjectReports: (id) => decide(() => api.dismissProjectReports(id)),
+    dismissCommentReports: (id) => decide(() => api.dismissCommentReports(id)),
+    removeProject: (id) => decide(() => api.removeProject(id).then(api.getModeration)),
+    removeComment: (id) => decide(() => api.removeComment(id).then(api.getModeration)),
     ban: (userId) => decide(() => api.ban(userId)),
     unban: (userId) => decide(() => api.unban(userId)),
   };

@@ -12,6 +12,7 @@ function describe({ likes, language, stars }) {
   return parts.join(', ');
 }
 
+/** `children` go below the project, inside the same window. */
 export function ProjectDialog({
   project,
   user,
@@ -21,6 +22,7 @@ export function ProjectDialog({
   onOpenProfile,
   onNeedSignIn,
   onClose,
+  children,
 }) {
   const { isBusy, error, run } = useAction();
   const isGone = !project;
@@ -37,7 +39,7 @@ export function ProjectDialog({
   }
 
   function remove() {
-    if (confirm('Remove this project and its likes from the hall?')) {
+    if (confirm('Remove this project, its likes and its comments from the hall?')) {
       run(() => onRemove(project.id));
     }
   }
@@ -78,6 +80,7 @@ export function ProjectDialog({
           </button>
         )}
       </div>
+      {children}
     </Dialog>
   );
 }

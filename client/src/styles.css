@@ -391,6 +391,30 @@ a {
   margin-top: 8px;
 }
 
+.comments {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.comments li {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 2px solid var(--line);
+}
+.comments p {
+  margin: 4px 0 0;
+  white-space: pre-line;
+}
+.comment-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+}
+.comment-header .meta {
+  margin-right: auto;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

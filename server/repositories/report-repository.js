@@ -1,21 +1,25 @@
-export function createReportRepository(db) {
+/**
+ * Reports about one kind of thing. `table` holds the reports and `column` names what was
+ * reported. Both must be fixed names from our own code, because they go straight into the SQL.
+ */
+export function createReportRepository(db, { table, column }) {
   const insert = db.prepare(`
-    INSERT OR IGNORE INTO reports (project_id, reporter_id, reason, details)
-    VALUES (:projectId, :reporterId, :reason, :details)`);
+    INSERT OR IGNORE INTO ${table} (${column}, reporter_id, reason, details)
+    VALUES (:itemId, :reporterId, :reason, :details)`);
   const selectOpen = db.prepare(`
-    SELECT reports.project_id AS projectId, reports.reason, reports.details,
-      reports.created_at AS createdAt, reporters.login AS reportedBy
-    FROM reports JOIN users AS reporters ON reporters.id = reports.reporter_id
-    WHERE reports.is_dismissed = 0 ORDER BY reports.created_at`);
-  const countReportedProjects = db.prepare(
-    'SELECT COUNT(DISTINCT project_id) AS count FROM reports WHERE is_dismissed = 0',
+    SELECT ${table}.${column} AS itemId, reason, details, users.login AS reportedBy
+    FROM ${table} JOIN users ON users.id = ${table}.reporter_id
+    WHERE is_dismissed = 0 ORDER BY ${table}.created_at`);
+  const countItems = db.prepare(
+    `SELECT COUNT(DISTINCT ${column}) AS count FROM ${table} WHERE is_dismissed = 0`,
   );
-  const dismiss = db.prepare('UPDATE reports SET is_dismissed = 1 WHERE project_id = ?');
+  const dismiss = db.prepare(`UPDATE ${table} SET is_dismissed = 1 WHERE ${column} = ?`);
 
   return {
     create: (report) => insert.run(report),
     listOpen: () => selectOpen.all(),
-    countReportedProjects: () => countReportedProjects.get().count,
-    dismissByProject: (projectId) => dismiss.run(projectId),
+    /** How many things have at least one open report. */
+    countItems: () => countItems.get().count,
+    dismissByItem: (itemId) => dismiss.run(itemId),
   };
 }

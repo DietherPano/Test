@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { REPORT_REASONS } from '../../../shared/report-reasons.js';
 import { useAction } from '../hooks/useAction.js';
-import { projectName } from '../projects.js';
 import { Dialog } from './Dialog.jsx';
 import { ErrorText } from './ErrorText.jsx';
 
-export function ReportDialog({ project, onSubmit, onClose }) {
+/** `subject` names what is being reported, such as "ada/engine". */
+export function ReportDialog({ subject, onSubmit, onClose }) {
   const [isSent, setIsSent] = useState(false);
   const { isBusy, error, run } = useAction();
 
@@ -26,7 +26,7 @@ export function ReportDialog({ project, onSubmit, onClose }) {
     );
   }
   return (
-    <Dialog title={project ? `Report ${projectName(project)}` : 'Report'} onClose={onClose}>
+    <Dialog title={`Report ${subject}`} onClose={onClose}>
       <form onSubmit={handleSubmit}>
         <fieldset className="reasons">
           <legend>What is wrong with it?</legend>

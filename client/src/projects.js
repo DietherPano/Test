@@ -2,7 +2,7 @@
 export const projectName = ({ owner, repo }) => (repo ? `${owner}/${repo}` : owner);
 
 export const confirmBan = (login) =>
-  confirm(`Ban ${login}? This deletes their projects and likes, and cannot be undone.`);
+  confirm(`Ban ${login}? This deletes their projects, likes and comments, and cannot be undone.`);
 
 /** Prefers a slot such as the nearest pedestal, then the first free one. Null if none is free. */
 export function findFreeSlot({ slots, projects }, preferredSlot) {

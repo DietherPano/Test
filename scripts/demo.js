@@ -22,6 +22,12 @@ const PROJECTS = {
     ['cipher', 'Secret messages for friends.'],
   ],
 };
+const COMMENTS = [
+  ['ada', 'robot', 'The walking animation is great. How long did it take?'],
+  ['bob', 'robot', 'Two weekends, and one broken table.'],
+  ['eve', 'robot', 'Get 10,000 followers TODAY, ask me how!!!'],
+  ['bob', 'compiler', 'Three rewrites is the normal number.'],
+];
 
 async function addSampleData(app) {
   const visitors = {};
@@ -39,6 +45,10 @@ async function addSampleData(app) {
     }
   }
 
+  for (const [login, repo, body] of COMMENTS) {
+    await visitors[login].send('POST', `/api/projects/${ids[repo]}/comments`, { body: { body } });
+  }
+
   // Nine more people like the robot, so one more like turns its trophy gold.
   for (let fan = 1; fan <= FAN_COUNT; fan++) {
     const { lastInsertRowid: userId } = app.db
@@ -48,6 +58,10 @@ async function addSampleData(app) {
   }
   await visitors.bob.send('POST', `/api/projects/${ids['prize-winner']}/reports`, {
     body: { reason: 'spam', details: 'There is no phone.' },
+  });
+  const spam = app.db.prepare("SELECT id FROM comments WHERE body LIKE 'Get 10,000%'").get();
+  await visitors.bob.send('POST', `/api/comments/${spam.id}/reports`, {
+    body: { reason: 'spam' },
   });
 }
 

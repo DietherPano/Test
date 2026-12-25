@@ -3,12 +3,14 @@ import { createApp } from './app.js';
 import { attachLiveServer } from './live/live-server.js';
 import { createAchievementRepository } from './repositories/achievement-repository.js';
 import { DEFAULT_LIMITS } from './middleware/rate-limits.js';
+import { createCommentRepository } from './repositories/comment-repository.js';
 import { createProjectRepository } from './repositories/project-repository.js';
 import { createReportRepository } from './repositories/report-repository.js';
 import { createSessionRepository } from './repositories/session-repository.js';
 import { createUserRepository } from './repositories/user-repository.js';
 import { createAchievementService } from './services/achievement-service.js';
 import { createAuthService } from './services/auth-service.js';
+import { createCommentService } from './services/comment-service.js';
 import { createModerationService } from './services/moderation-service.js';
 import { createProfileService } from './services/profile-service.js';
 import { createProjectService } from './services/project-service.js';
@@ -26,6 +28,7 @@ export function createServer({
   const isAdmin = ({ githubId }) => adminGitHubIds.includes(githubId);
   const users = createUserRepository(db);
   const projects = createProjectRepository(db);
+  const comments = createCommentRepository(db);
   const authService = createAuthService({
     users,
     sessions: createSessionRepository(db),
@@ -37,10 +40,16 @@ export function createServer({
     achievements: createAchievementRepository(db),
   });
   const projectService = createProjectService({ projects, achievementService, github });
+  const commentService = createCommentService({ comments, projects });
   const profileService = createProfileService({ users, projects, achievementService });
   const moderationService = createModerationService({
-    reports: createReportRepository(db),
+    projectReports: createReportRepository(db, { table: 'reports', column: 'project_id' }),
+    commentReports: createReportRepository(db, {
+      table: 'comment_reports',
+      column: 'comment_id',
+    }),
     projects,
+    comments,
     users,
     isAdmin,
     onUserBanned: (userId) => live.disconnectUser(userId),
@@ -50,6 +59,7 @@ export function createServer({
     services: {
       authService,
       projectService,
+      commentService,
       profileService,
       achievementService,
       moderationService,

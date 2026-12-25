@@ -40,10 +40,10 @@ const getUserId = async (login) => (await ada.send('GET', `/api/people/${login}`
 
 test('admins see reports, and only admins', async () => {
   const id = await addProject(eve, 'github.com/eve/spam', 0);
-  assert.equal((await report(bob, id)).data.reportedProjectCount, 0);
+  assert.equal((await report(bob, id)).data.reportedItemCount, 0);
   await report(bob, id);
   await report(ada, id, { reason: 'other' });
-  assert.equal((await ada.send('GET', '/api/projects')).data.reportedProjectCount, 1);
+  assert.equal((await ada.send('GET', '/api/projects')).data.reportedItemCount, 1);
 
   const [project] = (await getOverview()).reportedProjects;
   assert.equal(project.id, id);

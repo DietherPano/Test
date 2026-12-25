@@ -13,7 +13,12 @@ export function createModerationRoutes({ moderationService }) {
   router.get('/', sendOverview);
 
   router.delete('/projects/:id/reports', (req, res) => {
-    moderationService.dismissReports(req.params.id);
+    moderationService.dismissProjectReports(req.params.id);
+    sendOverview(req, res);
+  });
+
+  router.delete('/comments/:id/reports', (req, res) => {
+    moderationService.dismissCommentReports(req.params.id);
     sendOverview(req, res);
   });
 

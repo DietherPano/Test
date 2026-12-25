@@ -45,6 +45,7 @@ test('stores a project with its GitHub details and owner', async () => {
     addedBy: 'ada',
     isMine: true,
     likes: 0,
+    commentCount: 0,
     isLiked: false,
   });
 });

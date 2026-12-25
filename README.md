@@ -5,13 +5,13 @@ A walkable pixel-art museum where people put their GitHub projects on display an
     npm install
     npm run dev      # http://localhost:4000, reloads as you edit
 
-Needs Node 24 or newer. Anyone can look around and see who else is there. Adding projects and liking them needs GitHub sign-in.
+Needs Node 24 or newer. Anyone can look around and see who else is there. Adding, liking and commenting on projects needs GitHub sign-in.
 
 ## Try it without GitHub
 
     npm run demo     # http://127.0.0.1:4001
 
-This runs the real app with three pretend accounts, sample projects and a report to handle. Sign in as `ada` to be an admin. Use a private window to be a second person. Nothing is saved. Links to these made-up projects do not work.
+This runs the real app with three pretend accounts, sample projects and comments, and two reports to handle. Sign in as `ada` to be an admin. Use a private window to be a second person. Nothing is saved. Links to these made-up projects do not work.
 
 ## Set up GitHub sign-in
 
@@ -26,7 +26,7 @@ When you deploy, create a second OAuth App for the public address and set `BASE_
 
 ## Moderation
 
-Anyone signed in can report a project. Admins get a **Reports** button to keep the project, remove it or ban the person. A ban signs them out, deletes their projects and likes, and stops them signing in until it is lifted.
+Anyone signed in can report a project or a comment. Admins get a **Reports** button to keep it, remove it or ban the person. A ban signs them out, deletes their projects, likes and comments, and stops them signing in until it is lifted.
 
 To make someone an admin, add their GitHub user ID to `ADMIN_GITHUB_IDS` in `.env` and restart. The ID is the `id` number at `https://api.github.com/users/USERNAME`.
 
@@ -71,23 +71,28 @@ Limits on how often people can do things are in `server/middleware/rate-limits.j
 
 ## API
 
-| Route                                         | Does                                                 | Needs sign-in |
-| --------------------------------------------- | ---------------------------------------------------- | ------------- |
-| `GET /api/session`                            | Who is signed in                                     |               |
-| `GET /auth/github`                            | Starts sign-in                                       |               |
-| `POST /auth/sign-out`                         | Signs out                                            |               |
-| `PUT /api/session/look`                       | Saves your character                                 | Yes           |
-| `PUT /api/session/achievements/:id/seen`      | Stops announcing an achievement                      | Yes           |
-| `GET /api/people/:login`                      | Someone's projects and achievements                  |               |
-| `GET /api/moderation`                         | Reported projects and banned people                  | Admin         |
-| `DELETE /api/moderation/projects/:id/reports` | Dismisses the reports on a project                   | Admin         |
-| `PUT` / `DELETE /api/moderation/bans/:userId` | Bans someone / lifts a ban                           | Admin         |
-| `GET /api/projects`                           | Lists projects and the number of pedestals           |               |
-| `POST /api/projects`                          | Adds one: `{ url, slot, note }`                      | Yes           |
-| `DELETE /api/projects/:id`                    | Removes your own project, or any if you are an admin | Yes           |
-| `PUT /api/projects/:id/visit`                 | Remembers that you opened a project                  | Yes           |
-| `POST /api/projects/:id/reports`              | Reports it: `{ reason, details }`                    | Yes           |
-| `PUT` / `DELETE /api/projects/:id/like`       | Likes / unlikes                                      | Yes           |
+| Route                                         | Does                                                              | Needs sign-in |
+| --------------------------------------------- | ----------------------------------------------------------------- | ------------- |
+| `GET /api/session`                            | Who is signed in                                                  |               |
+| `GET /auth/github`                            | Starts sign-in                                                    |               |
+| `POST /auth/sign-out`                         | Signs out                                                         |               |
+| `PUT /api/session/look`                       | Saves your character                                              | Yes           |
+| `PUT /api/session/achievements/:id/seen`      | Stops announcing an achievement                                   | Yes           |
+| `GET /api/people/:login`                      | Someone's projects and achievements                               |               |
+| `GET /api/moderation`                         | Reported projects and comments, and banned people                 | Admin         |
+| `DELETE /api/moderation/projects/:id/reports` | Dismisses the reports on a project                                | Admin         |
+| `DELETE /api/moderation/comments/:id/reports` | Dismisses the reports on a comment                                | Admin         |
+| `PUT` / `DELETE /api/moderation/bans/:userId` | Bans someone / lifts a ban                                        | Admin         |
+| `GET /api/projects`                           | Lists projects and the number of pedestals                        |               |
+| `POST /api/projects`                          | Adds one: `{ url, slot, note }`                                   | Yes           |
+| `DELETE /api/projects/:id`                    | Removes your own project, or any if you are an admin              | Yes           |
+| `PUT /api/projects/:id/visit`                 | Remembers that you opened a project                               | Yes           |
+| `POST /api/projects/:id/reports`              | Reports it: `{ reason, details }`                                 | Yes           |
+| `PUT` / `DELETE /api/projects/:id/like`       | Likes / unlikes                                                   | Yes           |
+| `GET /api/projects/:id/comments?limit=10`     | Its newest comments, newest first                                 |               |
+| `POST /api/projects/:id/comments`             | Adds one: `{ body }`                                              | Yes           |
+| `DELETE /api/comments/:id`                    | Removes your own, any on your project, or any if you are an admin | Yes           |
+| `POST /api/comments/:id/reports`              | Reports it: `{ reason, details }`                                 | Yes           |
 
 `/live` is a WebSocket. Its messages are described in `shared/live-protocol.js`.
 

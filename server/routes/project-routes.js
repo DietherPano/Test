@@ -1,18 +1,16 @@
 import express, { Router } from 'express';
 import { requireUser } from '../middleware/session.js';
 
-/** Every route answers with the whole hall, so the page always has one fresh state to draw. */
-export function createProjectRoutes({ projectService, moderationService, limiters }) {
+export function createProjectRoutes({
+  projectService,
+  commentService,
+  moderationService,
+  limiters,
+  sendHall,
+}) {
   const router = Router();
 
   const parseBody = express.json({ limit: '10kb' });
-
-  function sendHall(req, res) {
-    res.set('Cache-Control', 'no-store').json({
-      ...projectService.getHall(req.user),
-      reportedProjectCount: moderationService.countOpen(req.user),
-    });
-  }
 
   router.get('/', sendHall);
 
@@ -27,7 +25,17 @@ export function createProjectRoutes({ projectService, moderationService, limiter
   });
 
   router.post('/:id/reports', requireUser, limiters.report, parseBody, (req, res) => {
-    moderationService.report(req.user, req.params.id, req.body ?? {});
+    moderationService.reportProject(req.user, req.params.id, req.body ?? {});
+    sendHall(req, res);
+  });
+
+  router.get('/:id/comments', (req, res) => {
+    const list = commentService.list(req.user, req.params.id, req.query.limit);
+    res.set('Cache-Control', 'no-store').json(list);
+  });
+
+  router.post('/:id/comments', requireUser, limiters.addComment, parseBody, (req, res) => {
+    commentService.add(req.user, req.params.id, req.body ?? {});
     sendHall(req, res);
   });
 

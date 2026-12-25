@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import { api } from '../api.js';
+import { projectName } from '../projects.js';
 import { AddProjectDialog } from './AddProjectDialog.jsx';
 import { CharacterDialog } from './CharacterDialog.jsx';
+import { Comments } from './Comments.jsx';
 import { DirectoryDialog } from './DirectoryDialog.jsx';
 import { ModerationDialog } from './ModerationDialog.jsx';
 import { ProfileDialog } from './ProfileDialog.jsx';
@@ -13,18 +15,40 @@ const findProject = (hall, id) => hall.projects.find((project) => project.id ===
 
 /** How to show each type of dialog. Each gets the open dialog's details and the shared props. */
 const DIALOGS = {
-  project: ({ id }, { hall, user, store, onOpen, onClose }) => (
-    <ProjectDialog
-      project={findProject(hall, id)}
-      user={user}
-      onToggleLike={store.toggleLike}
-      onRemove={store.removeProject}
-      onReport={() => onOpen({ type: 'report', id })}
-      onOpenProfile={(login) => onOpen({ type: 'profile', login })}
-      onNeedSignIn={() => onOpen({ type: 'sign-in' })}
-      onClose={onClose}
-    />
-  ),
+  project: ({ id }, { hall, user, store, onOpen, onClose }) => {
+    const project = findProject(hall, id);
+    const links = {
+      onOpenProfile: (login) => onOpen({ type: 'profile', login }),
+      onNeedSignIn: () => onOpen({ type: 'sign-in' }),
+    };
+    return (
+      <ProjectDialog
+        project={project}
+        user={user}
+        onToggleLike={store.toggleLike}
+        onRemove={store.removeProject}
+        onReport={() => onOpen({ type: 'report-project', id, subject: projectName(project) })}
+        onClose={onClose}
+        {...links}
+      >
+        <Comments
+          project={project}
+          user={user}
+          onAdd={store.addComment}
+          onRemove={store.removeComment}
+          onReport={(comment) =>
+            onOpen({
+              type: 'report-comment',
+              id: comment.id,
+              subject: `a comment by ${comment.author}`,
+              projectId: id,
+            })
+          }
+          {...links}
+        />
+      </ProjectDialog>
+    );
+  },
   add: ({ slot }, { store, closeAndWalkTo, onClose }) => (
     <AddProjectDialog
       onSubmit={(values) => store.addProject({ ...values, slot })}
@@ -32,11 +56,18 @@ const DIALOGS = {
       onClose={onClose}
     />
   ),
-  report: ({ id }, { hall, store, onClose }) => (
+  'report-project': ({ id, subject }, { store, onClose }) => (
     <ReportDialog
-      project={findProject(hall, id)}
+      subject={subject}
       onSubmit={(report) => store.reportProject(id, report)}
       onClose={onClose}
+    />
+  ),
+  'report-comment': ({ id, subject, projectId }, { store, onOpen }) => (
+    <ReportDialog
+      subject={subject}
+      onSubmit={(report) => store.reportComment(id, report)}
+      onClose={() => onOpen({ type: 'project', id: projectId })}
     />
   ),
   profile: ({ login }, { user, look, store, closeAndWalkTo, onOpen, onSignOut, onClose }) => (

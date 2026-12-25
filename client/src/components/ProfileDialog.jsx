@@ -2,6 +2,7 @@ import { ACHIEVEMENTS } from '../../../shared/achievements.js';
 import { DEFAULT_LOOK } from '../../../shared/character.js';
 import { BADGE_SPRITES } from '../art/badges.js';
 import { visitorSprites } from '../art/visitor.js';
+import { formatMonth } from '../dates.js';
 import { useAction } from '../hooks/useAction.js';
 import { useProfile } from '../hooks/useProfile.js';
 import { confirmBan } from '../projects.js';
@@ -9,12 +10,6 @@ import { Dialog } from './Dialog.jsx';
 import { ErrorText } from './ErrorText.jsx';
 import { ProjectList } from './ProjectList.jsx';
 import { Sprite } from './Sprite.jsx';
-
-/** Turns the database's UTC time, such as "2026-01-31 09:00:00", into "January 2026". */
-function formatMonth(utcTime) {
-  const date = new Date(`${utcTime.replace(' ', 'T')}Z`);
-  return date.toLocaleDateString(undefined, { year: 'numeric', month: 'long' });
-}
 
 function Badges({ earned }) {
   const earnedIds = new Set(earned.map((achievement) => achievement.id));

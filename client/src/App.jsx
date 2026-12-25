@@ -70,7 +70,7 @@ export function App({ store, initialMessage, initialDialog }) {
       <EmoteBar onEmote={sendEmote} isDisabled={dialog !== null} />
       <Toolbar
         session={session}
-        reportedProjectCount={hall.reportedProjectCount}
+        reportedItemCount={hall.reportedItemCount}
         onOpen={setDialog}
         onAdd={openAddDialog}
       />
