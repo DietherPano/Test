@@ -24,10 +24,14 @@ async function request(method, route, body) {
 
 export const api = {
   getSession: () => request('GET', '/api/session'),
+  saveLook: (look) => request('PUT', '/api/session/look', look),
+  markAchievementSeen: (id) => request('PUT', `/api/session/achievements/${id}/seen`),
+  getProfile: (login) => request('GET', `/api/people/${encodeURIComponent(login)}`),
   signOut: () => request('POST', '/auth/sign-out'),
   getHall: () => request('GET', '/api/projects'),
   addProject: (project) => request('POST', '/api/projects', project),
   removeProject: (id) => request('DELETE', `/api/projects/${id}`),
+  visitProject: (id) => request('PUT', `/api/projects/${id}/visit`),
   like: (id) => request('PUT', `/api/projects/${id}/like`),
   unlike: (id) => request('DELETE', `/api/projects/${id}/like`),
 };

@@ -5,7 +5,7 @@ const SLOTS_PER_ROW = 4;
 const MIN_ROWS = 3;
 const MAX_NOTE_LENGTH = 280;
 
-export function createProjectService({ projects, github }) {
+export function createProjectService({ projects, achievementService, github }) {
   /** Keeps a full empty row beyond the last project, so the hall never fills up. */
   function countSlots() {
     const lastSlot = projects.findLastSlot();
@@ -32,7 +32,11 @@ export function createProjectService({ projects, github }) {
   }
 
   return {
-    getHall: (user) => ({ slots: countSlots(), projects: projects.list(user?.id ?? null) }),
+    getHall: (user) => ({
+      slots: countSlots(),
+      projects: projects.list(user?.id ?? null),
+      newAchievements: user ? achievementService.listUnseenIds(user.id) : [],
+    }),
 
     async add(user, input) {
       const { link, slot, note } = validate(input);
@@ -51,6 +55,7 @@ export function createProjectService({ projects, github }) {
         throw new HttpError(409, 'Someone just took that pedestal. Pick another one.');
       }
       projects.create({ ...details, url, slot, note, userId: user.id });
+      achievementService.review(user.id);
     },
 
     remove(user, id) {
@@ -60,7 +65,18 @@ export function createProjectService({ projects, github }) {
       projects.delete(id);
     },
 
-    like: (user, id) => projects.like(getProject(id).id, user.id),
+    like(user, id) {
+      const project = getProject(id);
+      projects.like(project.id, user.id);
+      achievementService.review(user.id);
+      achievementService.review(project.userId);
+    },
+    /** Remembers that someone opened a project. */
+    visit(user, id) {
+      projects.visit(getProject(id).id, user.id);
+      achievementService.review(user.id);
+    },
+
     unlike: (user, id) => projects.unlike(getProject(id).id, user.id),
   };
 }

@@ -16,6 +16,7 @@ export function ProjectDialog({
   isSignedIn,
   onToggleLike,
   onRemove,
+  onOpenProfile,
   onNeedSignIn,
   onClose,
 }) {
@@ -44,7 +45,12 @@ export function ProjectDialog({
       <p className="meta">{describe(project)}</p>
       {project.description && <p>{project.description}</p>}
       {project.note && <blockquote>{project.note}</blockquote>}
-      <p className="meta">Added by {project.addedBy}</p>
+      <p className="meta">
+        Added by{' '}
+        <button type="button" className="link" onClick={() => onOpenProfile(project.addedBy)}>
+          {project.addedBy}
+        </button>
+      </p>
       {error && (
         <p className="error" role="alert">
           {error}

@@ -31,6 +31,13 @@ export function createOtherVisitors() {
     list: () => [...people.values()],
     clear: () => people.clear(),
 
+    /** The signed-in person drawn at this spot, counting their name tag, or null. */
+    findNamedAt(x, y) {
+      const isHit = (person) =>
+        person.name && Math.abs(person.x - x) < 9 && y > person.y - 26 && y < person.y + 4;
+      return [...people.values()].find(isHit) ?? null;
+    },
+
     /** Applies news from the server and returns how many others are here. */
     applyUpdate({ visitors, left }) {
       visitors.forEach(receive);

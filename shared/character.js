@@ -27,6 +27,8 @@ export const LOOK_OPTIONS = {
   },
 };
 
+export const DEFAULT_LOOK = { hair: 'brown', skin: 'peach', outfit: 'teal' };
+
 export function isLook(value) {
   return Object.entries(LOOK_OPTIONS).every(
     ([part, choices]) => typeof value?.[part] === 'string' && Object.hasOwn(choices, value[part]),

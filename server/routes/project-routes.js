@@ -21,6 +21,11 @@ export function createProjectRoutes({ projectService }) {
     sendHall(req, res);
   });
 
+  router.put('/:id/visit', requireUser, (req, res) => {
+    projectService.visit(req.user, req.params.id);
+    sendHall(req, res);
+  });
+
   router.put('/:id/like', requireUser, (req, res) => {
     projectService.like(req.user, req.params.id);
     sendHall(req, res);

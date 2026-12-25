@@ -4,10 +4,11 @@ import { api } from './api.js';
 export function createStore() {
   const listeners = new Set();
   let state = {
-    hall: { slots: 0, projects: [] },
+    hall: { slots: 0, projects: [], newAchievements: [] },
     session: { isLoaded: false, user: null, signInUrl: null },
   };
   let changeCount = 0;
+  let lastLookSave = Promise.resolve();
 
   function set(patch) {
     state = { ...state, ...patch };
@@ -49,6 +50,19 @@ export function createStore() {
       await api.signOut();
       await Promise.all([refreshSession(), change(api.getHall)]);
     },
+    /** Shows the new look at once. Saves run in order, so the last choice wins. */
+    saveLook(look) {
+      set({ session: { ...state.session, user: { ...state.session.user, look } } });
+      const save = () => api.saveLook(look);
+      lastLookSave = lastLookSave.then(save, save);
+      return lastLookSave;
+    },
+    markAchievementSeen: (id) =>
+      change(async () => {
+        await api.markAchievementSeen(id);
+        return api.getHall();
+      }),
+    visitProject: (id) => change(() => api.visitProject(id)),
     addProject: (project) => change(() => api.addProject(project)),
     removeProject: (id) => change(() => api.removeProject(id)),
     toggleLike: ({ id, isLiked }) => change(() => (isLiked ? api.unlike(id) : api.like(id))),

@@ -11,8 +11,11 @@ const REACH = 27;
 const START_ROW = 5;
 const MAX_FRAME_SECONDS = 0.05;
 
-/** Runs the walkable hall. `onVisitSlot(slot)` fires when the visitor uses a pedestal. */
-export function createGame(canvas, { onVisitSlot }) {
+/**
+ * Runs the walkable hall. `onVisitSlot(slot)` fires when the visitor uses a pedestal, and
+ * `onVisitPerson(login)` when they click someone who is signed in.
+ */
+export function createGame(canvas, { onVisitSlot, onVisitPerson }) {
   const listeners = new AbortController();
   const { signal } = listeners;
   // Spread arrivals over the carpet, so people do not appear on top of each other.
@@ -58,6 +61,11 @@ export function createGame(canvas, { onVisitSlot }) {
     onPoint(canvasX, canvasY) {
       if (!layout) return;
       const { x, y } = renderer.toWorld(canvasX, canvasY);
+      const person = others.findNamedAt(x, y);
+      if (person) {
+        onVisitPerson(person.name);
+        return;
+      }
       const slot = layout.findSlotAt(x, y);
       if (slot === null) walkToTile(tileAt(x, y));
       else walkToSlot(slot);

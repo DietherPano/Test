@@ -9,6 +9,10 @@ export function createProjectRepository(db) {
       ) AS isLiked
     FROM projects JOIN users ON users.id = projects.user_id
     ORDER BY slot`);
+  const selectByUser = db.prepare(`
+    SELECT id, slot, owner, repo,
+      (SELECT COUNT(*) FROM likes WHERE project_id = projects.id) AS likes
+    FROM projects WHERE user_id = ? ORDER BY likes DESC, slot`);
   const selectById = db.prepare('SELECT id, user_id AS userId FROM projects WHERE id = ?');
   const selectByUrl = db.prepare('SELECT id FROM projects WHERE url = ?');
   const selectBySlot = db.prepare('SELECT id FROM projects WHERE slot = ?');
@@ -22,6 +26,10 @@ export function createProjectRepository(db) {
   const insertLike = db.prepare('INSERT OR IGNORE INTO likes (project_id, user_id) VALUES (?, ?)');
   const removeLike = db.prepare('DELETE FROM likes WHERE project_id = ? AND user_id = ?');
 
+  const insertVisit = db.prepare(
+    'INSERT OR IGNORE INTO visits (project_id, user_id) VALUES (?, ?)',
+  );
+
   return {
     /** Lists every project as seen by one viewer. Pass null for someone not signed in. */
     list: (viewerId) =>
@@ -30,6 +38,7 @@ export function createProjectRepository(db) {
         isMine: Boolean(row.isMine),
         isLiked: Boolean(row.isLiked),
       })),
+    listByUser: (userId) => selectByUser.all(userId),
     findById: (id) => selectById.get(id) ?? null,
     existsByUrl: (url) => selectByUrl.get(url) !== undefined,
     existsBySlot: (slot) => selectBySlot.get(slot) !== undefined,
@@ -39,5 +48,6 @@ export function createProjectRepository(db) {
     delete: (id) => remove.run(id),
     like: (projectId, userId) => insertLike.run(projectId, userId),
     unlike: (projectId, userId) => removeLike.run(projectId, userId),
+    visit: (projectId, userId) => insertVisit.run(projectId, userId),
   };
 }

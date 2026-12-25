@@ -1,22 +1,24 @@
-export function Toolbar({ session, onOpen, onAdd, onSignOut }) {
+export function Toolbar({ session, onOpen, onAdd }) {
   const { isLoaded, user } = session;
 
   return (
     <nav className="toolbar">
       {isLoaded && !user && (
-        <button type="button" onClick={() => onOpen('sign-in')}>
-          Sign in
-        </button>
+        <>
+          <button type="button" onClick={() => onOpen({ type: 'sign-in' })}>
+            Sign in
+          </button>
+          <button type="button" onClick={() => onOpen({ type: 'character' })}>
+            Character
+          </button>
+        </>
       )}
       {user && (
-        <button type="button" onClick={onSignOut}>
-          Sign out {user.login}
+        <button type="button" onClick={() => onOpen({ type: 'profile', login: user.login })}>
+          {user.login}
         </button>
       )}
-      <button type="button" onClick={() => onOpen('character')}>
-        Character
-      </button>
-      <button type="button" onClick={() => onOpen('directory')}>
+      <button type="button" onClick={() => onOpen({ type: 'directory' })}>
         Directory
       </button>
       <button type="button" className="primary" onClick={onAdd}>

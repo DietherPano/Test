@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createRandomLook, isLook } from '../../../shared/character.js';
 
 const STORAGE_KEY = 'hall-look';
@@ -13,7 +13,7 @@ function loadLook() {
   return createRandomLook();
 }
 
-function saveLook(look) {
+function storeLook(look) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(look));
   } catch {
@@ -21,18 +21,28 @@ function saveLook(look) {
   }
 }
 
-/** The visitor's character, remembered in this browser. New visitors get a random one. */
-export function useLook() {
-  const [look, setLook] = useState(() => {
+/**
+ * The visitor's character. Guests keep it in this browser, and signed-in people in their
+ * account. New visitors get a random one.
+ */
+export function useLook(store, user, onError) {
+  const [browserLook, setBrowserLook] = useState(() => {
     const initial = loadLook();
-    saveLook(initial);
+    storeLook(initial);
     return initial;
   });
+  const hasNoSavedLook = user !== null && user.look === null;
+
+  // The first time someone signs in, their account takes on the character they already have.
+  useEffect(() => {
+    if (hasNoSavedLook) store.saveLook(browserLook).catch((error) => onError(error.message));
+  }, [store, hasNoSavedLook, browserLook, onError]);
 
   function changeLook(next) {
-    setLook(next);
-    saveLook(next);
+    setBrowserLook(next);
+    storeLook(next);
+    if (user) store.saveLook(next).catch((error) => onError(error.message));
   }
 
-  return [look, changeLook];
+  return [user?.look ?? browserLook, changeLook];
 }

@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.jsx';
+import { readDialogFromAddress } from './hooks/useProfileAddress.js';
 import { createStore } from './store.js';
 import './styles.css';
 
@@ -13,6 +14,10 @@ function takeSignInProblem() {
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App store={createStore()} initialMessage={takeSignInProblem()} />
+    <App
+      store={createStore()}
+      initialMessage={takeSignInProblem()}
+      initialDialog={readDialogFromAddress()}
+    />
   </StrictMode>,
 );

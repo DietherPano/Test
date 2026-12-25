@@ -10,9 +10,9 @@
     "start": "node --env-file-if-exists=.env server/index.js",
     "dev": "node --env-file-if-exists=.env --watch server/dev.js",
     "test": "node --test \"test/**/*.test.js\"",
-    "lint": "eslint .",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
+    "lint": "eslint . --cache --cache-location node_modules/.cache/eslint/",
+    "format": "prettier --write --cache .",
+    "format:check": "prettier --check --cache .",
     "build": "vite build"
   },
   "dependencies": {

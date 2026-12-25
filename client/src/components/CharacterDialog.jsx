@@ -1,22 +1,18 @@
-import { useEffect, useRef } from 'react';
 import { LOOK_OPTIONS } from '../../../shared/character.js';
 import { visitorSprites } from '../art/visitor.js';
 import { Dialog } from './Dialog.jsx';
+import { Sprite } from './Sprite.jsx';
 
 const PART_LABELS = { hair: 'Hair', skin: 'Skin', outfit: 'Outfit' };
 
 function Preview({ look }) {
-  const canvasRef = useRef(null);
-
-  useEffect(() => {
-    const ctx = canvasRef.current.getContext('2d');
-    const { down, right, up } = visitorSprites(look);
-    ctx.clearRect(0, 0, 48, 16);
-    [down, right, up].forEach(([standing], index) => ctx.drawImage(standing, 2 + index * 16, 0));
-  }, [look]);
-
+  const { down, right, up } = visitorSprites(look);
   return (
-    <canvas ref={canvasRef} className="character-preview" width={48} height={16} aria-hidden />
+    <div className="character-preview">
+      <Sprite sprite={down[0]} scale={5} />
+      <Sprite sprite={right[0]} scale={5} />
+      <Sprite sprite={up[0]} scale={5} />
+    </div>
   );
 }
 

@@ -50,26 +50,30 @@ When you deploy, create a second OAuth App for the public address and set `BASE_
 - **React stays out of the game.** Components call methods on the game object, and the game reports back through callbacks.
 - **Errors.** Throw `HttpError` for anything the visitor should read. Everything else is logged and shown as a generic message.
 - **Database changes.** Add a numbered file to `migrations/`. Never edit one that has already run anywhere.
+- **New achievements.** Add it to `shared/achievements.js`, give it a rule in `achievement-service.js` and a badge in `client/src/art/badges.js`.
 - **Names.** Files are `kebab-case`, except components (`Dialog.jsx`) and hooks (`useLook.js`); functions are verbs, and booleans start with `is` or `has`.
 - **Before committing,** run `npm run format`, `npm run lint` and `npm test`. Lint also limits file length, nesting and complexity.
 
 ## API
 
-| Route                                   | Does                                       | Needs sign-in |
-| --------------------------------------- | ------------------------------------------ | ------------- |
-| `GET /api/session`                      | Who is signed in                           |               |
-| `GET /auth/github`                      | Starts sign-in                             |               |
-| `POST /auth/sign-out`                   | Signs out                                  |               |
-| `GET /api/projects`                     | Lists projects and the number of pedestals |               |
-| `POST /api/projects`                    | Adds one: `{ url, slot, note }`            | Yes           |
-| `DELETE /api/projects/:id`              | Removes your own project                   | Yes           |
-| `PUT` / `DELETE /api/projects/:id/like` | Likes / unlikes                            | Yes           |
+| Route                                    | Does                                       | Needs sign-in |
+| ---------------------------------------- | ------------------------------------------ | ------------- |
+| `GET /api/session`                       | Who is signed in                           |               |
+| `GET /auth/github`                       | Starts sign-in                             |               |
+| `POST /auth/sign-out`                    | Signs out                                  |               |
+| `PUT /api/session/look`                  | Saves your character                       | Yes           |
+| `PUT /api/session/achievements/:id/seen` | Stops announcing an achievement            | Yes           |
+| `GET /api/people/:login`                 | Someone's projects and achievements        |               |
+| `GET /api/projects`                      | Lists projects and the number of pedestals |               |
+| `POST /api/projects`                     | Adds one: `{ url, slot, note }`            | Yes           |
+| `DELETE /api/projects/:id`               | Removes your own project                   | Yes           |
+| `PUT /api/projects/:id/visit`            | Remembers that you opened a project        | Yes           |
+| `PUT` / `DELETE /api/projects/:id/like`  | Likes / unlikes                            | Yes           |
 
 `/live` is a WebSocket. Its messages are described in `shared/live-protocol.js`.
 
 ## Known limits
 
 - Live visitors are kept in memory, so the site must run as a single server process.
-- Characters are saved in the browser, not in the account.
 - You can add repositories from your own account, but not ones owned by an organization.
 - There is no rate limiting or moderation yet. Add both before opening this to the public internet.

@@ -19,7 +19,7 @@ test('signs in with GitHub, stays signed in, and signs out', async () => {
   const sessionCookie = result.headers.getSetCookie().find((c) => c.startsWith('hall_session'));
   assert.match(sessionCookie, /HttpOnly/);
   assert.match(sessionCookie, /SameSite=Lax/);
-  assert.deepEqual(await getUser(visitor), { login: 'ada' });
+  assert.deepEqual(await getUser(visitor), { login: 'ada', look: null });
 
   const stolen = visitor.cookies.get('hall_session');
   await visitor.send('POST', '/auth/sign-out');
