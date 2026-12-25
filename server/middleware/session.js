@@ -14,6 +14,13 @@ export function loadSession(authService) {
   };
 }
 
+export function requireAdmin(req, res, next) {
+  requireUser(req, res, () => {
+    if (!req.user.isAdmin) throw new HttpError(403, 'Only admins can do that.');
+    next();
+  });
+}
+
 export function requireUser(req, _res, next) {
   if (!req.user) throw new HttpError(401, 'Sign in with GitHub first.');
   next();

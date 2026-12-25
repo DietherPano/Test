@@ -4,7 +4,7 @@ import express from 'express';
 
 export const CREDENTIALS = { clientId: 'test-client', clientSecret: 'test-secret' };
 
-const USERS = { ada: 1, bob: 2 };
+const USERS = { ada: 1, bob: 2, eve: 3 };
 
 /** A stand-in for GitHub's sign-in and API. Approves every sign-in as `currentLogin`. */
 export async function startFakeGitHub() {

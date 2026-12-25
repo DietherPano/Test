@@ -5,10 +5,10 @@ import { HallCanvas } from './components/HallCanvas.jsx';
 import { HallDialogs } from './components/HallDialogs.jsx';
 import { Toast } from './components/Toast.jsx';
 import { Toolbar } from './components/Toolbar.jsx';
+import { useDialogAddress } from './hooks/useDialogAddress.js';
 import { useHallData } from './hooks/useHallData.js';
 import { useLiveVisitors } from './hooks/useLiveVisitors.js';
 import { useLook } from './hooks/useLook.js';
-import { useProfileAddress } from './hooks/useProfileAddress.js';
 import { findFreeSlot } from './projects.js';
 
 export function App({ store, initialMessage, initialDialog }) {
@@ -19,7 +19,7 @@ export function App({ store, initialMessage, initialDialog }) {
   const { user } = session;
   const [look, setLook] = useLook(store, user, setMessage);
   const { visitorCount, sendEmote } = useLiveVisitors(game, session);
-  useProfileAddress(dialog);
+  useDialogAddress(dialog);
 
   /** Opens a pedestal: its project, or the form to claim it. */
   const visitSlot = useCallback(
@@ -68,7 +68,12 @@ export function App({ store, initialMessage, initialDialog }) {
         {visitorCount === 1 ? 'Only you here' : `${visitorCount} here`}
       </p>
       <EmoteBar onEmote={sendEmote} isDisabled={dialog !== null} />
-      <Toolbar session={session} onOpen={setDialog} onAdd={openAddDialog} />
+      <Toolbar
+        session={session}
+        reportedProjectCount={hall.reportedProjectCount}
+        onOpen={setDialog}
+        onAdd={openAddDialog}
+      />
       <Toast message={message} onDone={() => setMessage(null)} />
       {newAchievement && (
         <AchievementToast

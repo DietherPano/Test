@@ -31,8 +31,8 @@ test('anyone can look, but only signed-in people can change things', async () =>
 test('stores a project with its GitHub details and owner', async () => {
   const { status, data } = await add(ada, 'https://github.com/Ada/engine.git', 2, ' Proud ');
   assert.equal(status, 200);
-  const [{ id, ...project }] = data.projects;
-  assert.ok(id);
+  const [{ id, addedById, ...project }] = data.projects;
+  assert.ok(id && addedById);
   assert.deepEqual(project, {
     slot: 2,
     url: 'https://github.com/ada/engine',

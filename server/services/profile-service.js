@@ -8,6 +8,7 @@ export function createProfileService({ users, projects, achievementService }) {
       const user = users.findByLogin(login);
       if (!user) throw new HttpError(404, 'Nobody by that name has signed in here.');
       return {
+        id: user.id,
         login: user.login,
         look: user.look,
         joinedAt: user.joinedAt,

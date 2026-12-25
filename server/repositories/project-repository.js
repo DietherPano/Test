@@ -1,7 +1,7 @@
 export function createProjectRepository(db) {
   const selectAll = db.prepare(`
     SELECT projects.id, slot, url, owner, repo, description, language, stars, note,
-      users.login AS addedBy,
+      users.login AS addedBy, users.id AS addedById,
       projects.user_id = :viewerId AS isMine,
       (SELECT COUNT(*) FROM likes WHERE project_id = projects.id) AS likes,
       EXISTS (

@@ -1,4 +1,4 @@
-export function Toolbar({ session, onOpen, onAdd }) {
+export function Toolbar({ session, reportedProjectCount, onOpen, onAdd }) {
   const { isLoaded, user } = session;
 
   return (
@@ -12,6 +12,11 @@ export function Toolbar({ session, onOpen, onAdd }) {
             Character
           </button>
         </>
+      )}
+      {user?.isAdmin && (
+        <button type="button" onClick={() => onOpen({ type: 'moderation' })}>
+          Reports ({reportedProjectCount})
+        </button>
       )}
       {user && (
         <button type="button" onClick={() => onOpen({ type: 'profile', login: user.login })}>

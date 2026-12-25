@@ -2,22 +2,35 @@ import { createServer as createHttpServer } from 'node:http';
 import { createApp } from './app.js';
 import { attachLiveServer } from './live/live-server.js';
 import { createAchievementRepository } from './repositories/achievement-repository.js';
+import { DEFAULT_LIMITS } from './middleware/rate-limits.js';
 import { createProjectRepository } from './repositories/project-repository.js';
+import { createReportRepository } from './repositories/report-repository.js';
 import { createSessionRepository } from './repositories/session-repository.js';
 import { createUserRepository } from './repositories/user-repository.js';
 import { createAchievementService } from './services/achievement-service.js';
 import { createAuthService } from './services/auth-service.js';
+import { createModerationService } from './services/moderation-service.js';
 import { createProfileService } from './services/profile-service.js';
 import { createProjectService } from './services/project-service.js';
 
 /** Wires the layers together and returns an HTTP server that is ready to listen. */
-export function createServer({ db, github, baseUrl, serveClient }) {
+export function createServer({
+  db,
+  github,
+  baseUrl,
+  serveClient,
+  adminGitHubIds = [],
+  trustedProxies = 0,
+  limits = DEFAULT_LIMITS,
+}) {
+  const isAdmin = ({ githubId }) => adminGitHubIds.includes(githubId);
   const users = createUserRepository(db);
   const projects = createProjectRepository(db);
   const authService = createAuthService({
     users,
     sessions: createSessionRepository(db),
     github,
+    isAdmin,
     redirectUri: `${baseUrl}/auth/github/callback`,
   });
   const achievementService = createAchievementService({
@@ -25,14 +38,32 @@ export function createServer({ db, github, baseUrl, serveClient }) {
   });
   const projectService = createProjectService({ projects, achievementService, github });
   const profileService = createProfileService({ users, projects, achievementService });
+  const moderationService = createModerationService({
+    reports: createReportRepository(db),
+    projects,
+    users,
+    isAdmin,
+    onUserBanned: (userId) => live.disconnectUser(userId),
+  });
 
   const app = createApp({
-    services: { authService, projectService, profileService, achievementService },
+    services: {
+      authService,
+      projectService,
+      profileService,
+      achievementService,
+      moderationService,
+    },
+    limits,
+    trustedProxies,
     github,
     baseUrl,
     serveClient,
   });
   const server = createHttpServer(app);
-  const live = attachLiveServer(server, { authService });
+  const live = attachLiveServer(server, {
+    authService,
+    trustProxy: app.get('trust proxy fn'),
+  });
   return { server, live };
 }

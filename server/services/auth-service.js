@@ -10,7 +10,14 @@ function isSameText(a, b) {
   return timingSafeEqual(sha256(a), sha256(b));
 }
 
-export function createAuthService({ users, sessions, github, redirectUri, now = Date.now }) {
+export function createAuthService({
+  users,
+  sessions,
+  github,
+  isAdmin,
+  redirectUri,
+  now = Date.now,
+}) {
   return {
     /** Starts a sign-in. The caller must keep `state` and `verifier` in the person's browser. */
     beginSignIn() {
@@ -36,6 +43,7 @@ export function createAuthService({ users, sessions, github, redirectUri, now = 
       }
       const profile = await github.fetchUserByCode({ code, codeVerifier: verifier, redirectUri });
       const user = users.save(profile);
+      if (user.bannedAt) throw new HttpError(403, 'This account has been banned.');
 
       const token = createToken();
       sessions.deleteExpired(now());
@@ -48,7 +56,9 @@ export function createAuthService({ users, sessions, github, redirectUri, now = 
     },
 
     findUser(token) {
-      return token ? sessions.findUser({ tokenHash: sha256(token, 'hex'), now: now() }) : null;
+      if (!token) return null;
+      const user = sessions.findUser({ tokenHash: sha256(token, 'hex'), now: now() });
+      return user && { ...user, isAdmin: isAdmin(user) };
     },
 
     signOut(token) {

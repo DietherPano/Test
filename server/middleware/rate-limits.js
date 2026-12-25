@@ -1,0 +1,46 @@
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
+import { HttpError } from '../lib/http-error.js';
+
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+const TOO_MANY = 429;
+
+/** How many requests are allowed in each window of time. */
+export const DEFAULT_LIMITS = {
+  signIn: { limit: 30, windowMs: 10 * MINUTE },
+  api: { limit: 300, windowMs: MINUTE },
+  addProject: { limit: 20, windowMs: HOUR },
+  report: { limit: 10, windowMs: HOUR },
+};
+
+/** Counts signed-in people by account and guests by address. */
+const identify = (req) => (req.user ? `user:${req.user.id}` : ipKeyGenerator(req.ip));
+
+function createLimiter(options, onLimit) {
+  return rateLimit({
+    ...options,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    keyGenerator: identify,
+    handler: onLimit,
+  });
+}
+
+export function createRateLimiters(limits) {
+  const reject = (message) => () => {
+    throw new HttpError(TOO_MANY, message);
+  };
+  return {
+    // Sign-in is a full page load, so send people back to the hall instead of to raw JSON.
+    signIn: createLimiter(limits.signIn, (_req, res) => res.redirect('/?sign-in=busy')),
+    api: createLimiter(limits.api, reject('You are going too fast. Wait a minute and try again.')),
+    addProject: createLimiter(
+      limits.addProject,
+      reject('You have added a lot of projects. Try again in an hour.'),
+    ),
+    report: createLimiter(
+      limits.report,
+      reject('You have sent a lot of reports. Try again in an hour.'),
+    ),
+  };
+}

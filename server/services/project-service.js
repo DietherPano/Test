@@ -59,7 +59,7 @@ export function createProjectService({ projects, achievementService, github }) {
     },
 
     remove(user, id) {
-      if (getProject(id).userId !== user.id) {
+      if (getProject(id).userId !== user.id && !user.isAdmin) {
         throw new HttpError(403, 'You can only remove your own project.');
       }
       projects.delete(id);

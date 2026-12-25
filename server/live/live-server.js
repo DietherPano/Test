@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import proxyAddr from 'proxy-addr';
 import { WebSocketServer } from 'ws';
 import { LIVE_PATH, UPDATE_INTERVAL_MS } from '../../shared/live-protocol.js';
 import { isSameOrigin } from '../lib/same-origin.js';
@@ -6,6 +7,7 @@ import { readSessionToken } from '../middleware/session.js';
 import { createVisitorRoom } from './visitor-room.js';
 
 const MAX_CONNECTIONS = 200;
+const MAX_CONNECTIONS_PER_ADDRESS = 20;
 const MAX_MESSAGE_BYTES = 512;
 const MAX_MESSAGES_PER_SECOND = 40;
 const HEALTH_CHECK_MS = 30_000;
@@ -21,7 +23,7 @@ function parseMessage(data) {
 }
 
 /** Shares visitors' positions and emotes over WebSockets on the given HTTP server. */
-export function attachLiveServer(httpServer, { authService }) {
+export function attachLiveServer(httpServer, { authService, trustProxy }) {
   const room = createVisitorRoom();
   const sockets = new WebSocketServer({
     server: httpServer,
@@ -63,14 +65,23 @@ export function attachLiveServer(httpServer, { authService }) {
     }
   }
 
+  function isFull(address) {
+    const fromSameAddress = [...sockets.clients].filter((client) => client.address === address);
+    return (
+      sockets.clients.size > MAX_CONNECTIONS || fromSameAddress.length > MAX_CONNECTIONS_PER_ADDRESS
+    );
+  }
+
   sockets.on('connection', (socket, req) => {
     socket.on('error', () => socket.terminate());
-    if (sockets.clients.size > MAX_CONNECTIONS) {
+    socket.address = proxyAddr(req, trustProxy);
+    if (isFull(socket.address)) {
       socket.close(CLOSE_TRY_LATER, 'The hall is full.');
       return;
     }
     const user = authService.findUser(readSessionToken(req));
     const visitor = { id: randomUUID(), name: user?.login ?? null };
+    socket.userId = user?.id;
     const budget = { second: 0, used: 0 };
 
     socket.isAlive = true;
@@ -96,6 +107,11 @@ export function attachLiveServer(httpServer, { authService }) {
   ];
 
   return {
+    disconnectUser(userId) {
+      for (const socket of sockets.clients) {
+        if (socket.userId === userId) socket.close(CLOSE_POLICY_VIOLATION, 'Banned.');
+      }
+    },
     close() {
       timers.forEach(clearInterval);
       for (const socket of sockets.clients) socket.terminate();

@@ -68,11 +68,16 @@ test('a profile shows projects, badges and character to anyone', async () => {
   await bob.send('PUT', `/api/projects/${id}/like`);
   const look = { hair: 'red', skin: 'honey', outfit: 'blue' };
   assert.equal((await ada.send('PUT', '/api/session/look', { body: look })).status, 204);
-  assert.deepEqual((await ada.send('GET', '/api/session')).data.user, { login: 'ada', look });
+  assert.deepEqual((await ada.send('GET', '/api/session')).data.user, {
+    login: 'ada',
+    look,
+    isAdmin: false,
+  });
 
   const { data } = await createVisitor(app.url).send('GET', '/api/people/ADA');
   assert.deepEqual(Object.keys(data).sort(), [
     'achievements',
+    'id',
     'joinedAt',
     'login',
     'look',

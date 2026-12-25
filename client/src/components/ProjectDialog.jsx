@@ -3,6 +3,7 @@ import { TIERS, tierOf } from '../art/trophies.js';
 import { useAction } from '../hooks/useAction.js';
 import { projectName } from '../projects.js';
 import { Dialog } from './Dialog.jsx';
+import { ErrorText } from './ErrorText.jsx';
 
 function describe({ likes, language, stars }) {
   const parts = [`${TIERS[tierOf(likes)].name} trophy`];
@@ -13,9 +14,10 @@ function describe({ likes, language, stars }) {
 
 export function ProjectDialog({
   project,
-  isSignedIn,
+  user,
   onToggleLike,
   onRemove,
+  onReport,
   onOpenProfile,
   onNeedSignIn,
   onClose,
@@ -30,7 +32,7 @@ export function ProjectDialog({
   if (isGone) return null;
 
   function toggleLike() {
-    if (isSignedIn) run(() => onToggleLike(project));
+    if (user) run(() => onToggleLike(project));
     else onNeedSignIn();
   }
 
@@ -51,11 +53,7 @@ export function ProjectDialog({
           {project.addedBy}
         </button>
       </p>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
+      <ErrorText>{error}</ErrorText>
       <div className="actions">
         <button
           type="button"
@@ -69,7 +67,12 @@ export function ProjectDialog({
         <a className="button primary" href={project.url} target="_blank" rel="noreferrer">
           Open on GitHub
         </a>
-        {project.isMine && (
+        {!project.isMine && (
+          <button type="button" onClick={user ? onReport : onNeedSignIn}>
+            Report
+          </button>
+        )}
+        {(project.isMine || user?.isAdmin) && (
           <button type="button" className="quiet" disabled={isBusy} onClick={remove}>
             Remove
           </button>

@@ -2,8 +2,11 @@ import { ACHIEVEMENTS } from '../../../shared/achievements.js';
 import { DEFAULT_LOOK } from '../../../shared/character.js';
 import { BADGE_SPRITES } from '../art/badges.js';
 import { visitorSprites } from '../art/visitor.js';
+import { useAction } from '../hooks/useAction.js';
 import { useProfile } from '../hooks/useProfile.js';
+import { confirmBan } from '../projects.js';
 import { Dialog } from './Dialog.jsx';
+import { ErrorText } from './ErrorText.jsx';
 import { ProjectList } from './ProjectList.jsx';
 import { Sprite } from './Sprite.jsx';
 
@@ -67,10 +70,8 @@ function ProfileDetails({ profile, look, accountButtons, onPickSlot }) {
   );
 }
 
-/** `ownLook` is set when this is the visitor's own profile, which adds account buttons. */
-export function ProfileDialog({ login, ownLook, onPickSlot, onEditLook, onSignOut, onClose }) {
-  const { profile, error } = useProfile(login);
-  const accountButtons = ownLook && (
+function AccountButtons({ onEditLook, onSignOut }) {
+  return (
     <div className="actions">
       <button type="button" onClick={onEditLook}>
         Change character
@@ -80,21 +81,56 @@ export function ProfileDialog({ login, ownLook, onPickSlot, onEditLook, onSignOu
       </button>
     </div>
   );
+}
+
+function BanButton({ login, onBan }) {
+  const { isBusy, error, run } = useAction();
 
   return (
-    <Dialog title={profile?.login ?? login} onClose={onClose}>
-      {error && <p className="error">{error}</p>}
-      {!profile && !error && <p className="meta">Loading…</p>}
-      {profile ? (
-        <ProfileDetails
-          profile={profile}
-          look={ownLook ?? profile.look}
-          accountButtons={accountButtons}
-          onPickSlot={onPickSlot}
-        />
-      ) : (
-        accountButtons
-      )}
+    <div className="actions">
+      <ErrorText>{error}</ErrorText>
+      <button
+        type="button"
+        className="danger"
+        disabled={isBusy}
+        onClick={() => confirmBan(login) && run(onBan)}
+      >
+        Ban {login}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * `ownLook` is set when this is the visitor's own profile, which adds account buttons. `onBan` is
+ * set when the visitor is an admin.
+ */
+export function ProfileDialog({ login, ownLook, onPickSlot, onBan, onClose, ...accountActions }) {
+  const { profile, error } = useProfile(login);
+  const accountButtons = ownLook && <AccountButtons {...accountActions} />;
+
+  async function ban() {
+    await onBan(profile.id);
+    onClose();
+  }
+
+  if (!profile) {
+    return (
+      <Dialog title={login} onClose={onClose}>
+        {error ? <ErrorText>{error}</ErrorText> : <p className="meta">Loading…</p>}
+        {accountButtons}
+      </Dialog>
+    );
+  }
+  return (
+    <Dialog title={profile.login} onClose={onClose}>
+      <ProfileDetails
+        profile={profile}
+        look={ownLook ?? profile.look}
+        accountButtons={accountButtons}
+        onPickSlot={onPickSlot}
+      />
+      {onBan && !ownLook && <BanButton login={profile.login} onBan={ban} />}
     </Dialog>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useAction } from '../hooks/useAction.js';
 import { Dialog } from './Dialog.jsx';
+import { ErrorText } from './ErrorText.jsx';
 
 export function AddProjectDialog({ onSubmit, onAdded, onClose }) {
   const urlRef = useRef(null);
@@ -36,11 +37,7 @@ export function AddProjectDialog({ onSubmit, onAdded, onClose }) {
           What are you proud of? (optional)
           <textarea name="note" rows={3} maxLength={280} />
         </label>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
+        <ErrorText>{error}</ErrorText>
         <div className="actions">
           <button className="primary" disabled={isBusy}>
             Put it on display

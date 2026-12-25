@@ -7,7 +7,7 @@ export function createSessionRepository(db) {
   const selectUser = db.prepare(`
     SELECT users.id, users.github_id AS githubId, users.login, users.look
     FROM sessions JOIN users ON users.id = sessions.user_id
-    WHERE sessions.token_hash = :tokenHash AND sessions.expires_at > :now`);
+    WHERE sessions.token_hash = :tokenHash AND sessions.expires_at > :now AND users.banned_at IS NULL`);
   const remove = db.prepare('DELETE FROM sessions WHERE token_hash = ?');
   const removeExpired = db.prepare('DELETE FROM sessions WHERE expires_at <= ?');
 

@@ -7,7 +7,11 @@ export function createSessionRoutes({ signInUrl, github, profileService, achieve
 
   router.get('/', (req, res) => {
     res.set('Cache-Control', 'no-store').json({
-      user: req.user && { login: req.user.login, look: req.user.look },
+      user: req.user && {
+        login: req.user.login,
+        look: req.user.look,
+        isAdmin: req.user.isAdmin,
+      },
       signInUrl: github.isConfigured ? signInUrl : null,
     });
   });

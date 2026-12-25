@@ -4,7 +4,7 @@ import { api } from './api.js';
 export function createStore() {
   const listeners = new Set();
   let state = {
-    hall: { slots: 0, projects: [], newAchievements: [] },
+    hall: { slots: 0, projects: [], newAchievements: [], reportedProjectCount: 0 },
     session: { isLoaded: false, user: null, signInUrl: null },
   };
   let changeCount = 0;
@@ -26,6 +26,16 @@ export function createStore() {
     } finally {
       changeCount++;
     }
+  }
+
+  /** For calls that change the hall but answer with something else. Returns that answer. */
+  async function changeThenReload(call) {
+    let answer;
+    await change(async () => {
+      answer = await call();
+      return api.getHall();
+    });
+    return answer;
   }
 
   async function refreshSession() {
@@ -57,11 +67,10 @@ export function createStore() {
       lastLookSave = lastLookSave.then(save, save);
       return lastLookSave;
     },
-    markAchievementSeen: (id) =>
-      change(async () => {
-        await api.markAchievementSeen(id);
-        return api.getHall();
-      }),
+    markAchievementSeen: (id) => changeThenReload(() => api.markAchievementSeen(id)),
+    reportProject: (id, report) => change(() => api.reportProject(id, report)),
+    /** Runs a moderation call, which can change the hall, and returns its answer. */
+    moderate: (call) => changeThenReload(call),
     visitProject: (id) => change(() => api.visitProject(id)),
     addProject: (project) => change(() => api.addProject(project)),
     removeProject: (id) => change(() => api.removeProject(id)),
