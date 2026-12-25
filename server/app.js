@@ -6,6 +6,7 @@ import { loadSession } from './middleware/session.js';
 import { createAuthRoutes } from './routes/auth-routes.js';
 import { createCommentRoutes } from './routes/comment-routes.js';
 import { createModerationRoutes } from './routes/moderation-routes.js';
+import { createNotificationRoutes } from './routes/notification-routes.js';
 import { createPeopleRoutes } from './routes/people-routes.js';
 import { createProjectRoutes } from './routes/project-routes.js';
 import { createHallSender } from './routes/send-hall.js';
@@ -34,6 +35,7 @@ export function createApp({ services, github, baseUrl, serveClient, limits, trus
   );
   app.use('/api/projects', createProjectRoutes({ ...services, limiters, sendHall }));
   app.use('/api/comments', createCommentRoutes({ ...services, limiters, sendHall }));
+  app.use('/api/notifications', createNotificationRoutes({ ...services, sendHall }));
   app.use('/api/people', createPeopleRoutes({ profileService }));
   app.use('/api/moderation', createModerationRoutes({ moderationService }));
   app.use('/api', handleNotFound);

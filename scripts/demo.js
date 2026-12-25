@@ -62,6 +62,9 @@ async function addSampleData(app) {
     await visitors[login].send('POST', `/api/projects/${ids[repo]}/comments`, { body: { body } });
   }
 
+  await visitors.bob.send('PUT', `/api/projects/${ids.engine}/like`);
+  await visitors.eve.send('PUT', `/api/projects/${ids.notes}/like`);
+
   // Nine more people like the robot, so one more like turns its trophy gold.
   for (let fan = 1; fan <= FAN_COUNT; fan++) {
     const { lastInsertRowid: userId } = app.db

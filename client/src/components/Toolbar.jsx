@@ -1,4 +1,4 @@
-export function Toolbar({ session, reportedItemCount, onOpen, onAdd }) {
+export function Toolbar({ session, hall, onOpen, onAdd }) {
   const { isLoaded, user } = session;
 
   return (
@@ -15,13 +15,22 @@ export function Toolbar({ session, reportedItemCount, onOpen, onAdd }) {
       )}
       {user?.isAdmin && (
         <button type="button" onClick={() => onOpen({ type: 'moderation' })}>
-          Reports ({reportedItemCount})
+          Reports ({hall.reportedItemCount})
         </button>
       )}
       {user && (
-        <button type="button" onClick={() => onOpen({ type: 'profile', login: user.login })}>
-          {user.login}
-        </button>
+        <>
+          <button
+            type="button"
+            className={hall.unreadNotificationCount > 0 ? 'has-news' : undefined}
+            onClick={() => onOpen({ type: 'notifications' })}
+          >
+            Notifications ({hall.unreadNotificationCount})
+          </button>
+          <button type="button" onClick={() => onOpen({ type: 'profile', login: user.login })}>
+            {user.login}
+          </button>
+        </>
       )}
       <button type="button" onClick={() => onOpen({ type: 'directory' })}>
         Directory

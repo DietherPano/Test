@@ -6,7 +6,12 @@ const SLOTS_PER_ROW = 4;
 const MIN_ROWS = 3;
 const MAX_NOTE_LENGTH = 280;
 
-export function createProjectService({ projects, achievementService, github }) {
+export function createProjectService({
+  projects,
+  achievementService,
+  notificationService,
+  github,
+}) {
   /** Keeps a full empty row beyond a room's last project, so no room ever fills up. */
   function countSlots(room) {
     const lastSlot = projects.listSlots(room).at(-1);
@@ -92,16 +97,22 @@ export function createProjectService({ projects, achievementService, github }) {
 
     like(user, id) {
       const project = getProject(id);
-      projects.like(project.id, user.id);
+      const isNew = projects.like(project.id, user.id);
+      if (isNew) notificationService.addLike(project, user);
       achievementService.review(user.id);
       achievementService.review(project.userId);
     },
+
+    unlike(user, id) {
+      const project = getProject(id);
+      projects.unlike(project.id, user.id);
+      notificationService.removeLike(project, user);
+    },
+
     /** Remembers that someone opened a project. */
     visit(user, id) {
       projects.visit(getProject(id).id, user.id);
       achievementService.review(user.id);
     },
-
-    unlike: (user, id) => projects.unlike(getProject(id).id, user.id),
   };
 }

@@ -47,7 +47,8 @@ export function createProjectRepository(db) {
     move: (id, { room, slot }) => updatePlace.run(room, slot, id),
     create: (project) => insert.run(project),
     delete: (id) => remove.run(id),
-    like: (projectId, userId) => insertLike.run(projectId, userId),
+    /** Returns false if this person already liked it. */
+    like: (projectId, userId) => insertLike.run(projectId, userId).changes > 0,
     unlike: (projectId, userId) => removeLike.run(projectId, userId),
     visit: (projectId, userId) => insertVisit.run(projectId, userId),
   };

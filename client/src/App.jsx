@@ -78,13 +78,10 @@ export function App({ store, initialMessage, initialDialog }) {
         <br />
         {visitorCount === 1 ? 'Only you here' : `${visitorCount} in all rooms`}
       </p>
-      <EmoteBar onEmote={sendEmote} isDisabled={dialog !== null} />
-      <Toolbar
-        session={session}
-        reportedItemCount={hall.reportedItemCount}
-        onOpen={setDialog}
-        onAdd={openAddDialog}
-      />
+      <div className="controls">
+        <EmoteBar onEmote={sendEmote} isDisabled={dialog !== null} />
+        <Toolbar session={session} hall={hall} onOpen={setDialog} onAdd={openAddDialog} />
+      </div>
       <Toast message={message} onDone={() => setMessage(null)} />
       {newAchievement && (
         <AchievementToast

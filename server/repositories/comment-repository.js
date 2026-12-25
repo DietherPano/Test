@@ -24,7 +24,8 @@ export function createCommentRepository(db) {
     listByProject: (projectId, limit) => selectByProject.all(projectId, limit),
     listReported: () => selectReported.all(),
     findById: (id) => selectById.get(id) ?? null,
-    create: ({ projectId, userId, body }) => insert.run(projectId, userId, body),
+    /** Returns the new comment's id. */
+    create: ({ projectId, userId, body }) => insert.run(projectId, userId, body).lastInsertRowid,
     delete: (id) => remove.run(id),
   };
 }

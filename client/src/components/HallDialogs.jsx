@@ -7,6 +7,7 @@ import { CharacterDialog } from './CharacterDialog.jsx';
 import { Comments } from './Comments.jsx';
 import { DirectoryDialog } from './DirectoryDialog.jsx';
 import { ModerationDialog } from './ModerationDialog.jsx';
+import { NotificationsDialog } from './NotificationsDialog.jsx';
 import { ProfileDialog } from './ProfileDialog.jsx';
 import { ProjectDialog } from './ProjectDialog.jsx';
 import { ReportDialog } from './ReportDialog.jsx';
@@ -100,6 +101,13 @@ const DIALOGS = {
   ),
   character: (_dialog, { look, onChangeLook, onClose }) => (
     <CharacterDialog look={look} onChange={onChangeLook} onClose={onClose} />
+  ),
+  notifications: (_dialog, { store, onOpen, onClose }) => (
+    <NotificationsDialog
+      store={store}
+      onOpenProject={(id) => onOpen({ type: 'project', id })}
+      onClose={onClose}
+    />
   ),
   moderation: (_dialog, { store, onClose }) => <ModerationDialog store={store} onClose={onClose} />,
   'sign-in': (_dialog, { signInUrl, onClose }) => (

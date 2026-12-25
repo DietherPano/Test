@@ -17,6 +17,7 @@ export function createUserRepository(db) {
     'DELETE FROM sessions WHERE user_id = ?',
     'DELETE FROM projects WHERE user_id = ?',
     'DELETE FROM likes WHERE user_id = ?',
+    'DELETE FROM notifications WHERE ?1 IN (user_id, actor_id)',
     'DELETE FROM comments WHERE user_id = ?',
     'DELETE FROM reports WHERE reporter_id = ?',
     'DELETE FROM comment_reports WHERE reporter_id = ?',

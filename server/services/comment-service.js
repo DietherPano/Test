@@ -5,7 +5,7 @@ import {
 } from '../../shared/comments.js';
 import { HttpError } from '../lib/http-error.js';
 
-export function createCommentService({ comments, projects }) {
+export function createCommentService({ comments, projects, notificationService }) {
   function getProject(id) {
     const project = projects.findById(id);
     if (!project) throw new HttpError(404, 'That project is no longer here.');
@@ -44,7 +44,8 @@ export function createCommentService({ comments, projects }) {
       if (text.length > MAX_COMMENT_LENGTH) {
         throw new HttpError(400, `Comments can be at most ${MAX_COMMENT_LENGTH} characters.`);
       }
-      comments.create({ projectId: project.id, userId: user.id, body: text });
+      const id = comments.create({ projectId: project.id, userId: user.id, body: text });
+      notificationService.addComment(project, user, id);
     },
 
     remove(user, id) {

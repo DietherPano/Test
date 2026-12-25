@@ -28,6 +28,10 @@ When you deploy, create a second OAuth App for the public address and set `BASE_
 
 The main hall has doors to the Web, Games, AI and Mobile rooms. People choose a room when they add a project, and can move it later from the project's window. Admins can move any project.
 
+## Notifications
+
+Owners are told when someone else likes or comments on their project. The **Notifications** button shows how many are new. Taking back a like or removing a comment also removes its notification.
+
 ## Moderation
 
 Anyone signed in can report a project or a comment. Admins get a **Reports** button to keep it, remove it or ban the person. A ban signs them out, deletes their projects, likes and comments, and stops them signing in until it is lifted.
@@ -89,6 +93,8 @@ Limits on how often people can do things are in `server/middleware/rate-limits.j
 | `DELETE /api/moderation/projects/:id/reports` | Dismisses the reports on a project                                | Admin         |
 | `DELETE /api/moderation/comments/:id/reports` | Dismisses the reports on a comment                                | Admin         |
 | `PUT` / `DELETE /api/moderation/bans/:userId` | Bans someone / lifts a ban                                        | Admin         |
+| `GET /api/notifications`                      | Your 50 newest notifications                                      | Yes           |
+| `PUT /api/notifications/read`                 | Marks yours as read, up to `{ lastId }`                           | Yes           |
 | `GET /api/projects`                           | Lists projects and the number of pedestals in each room           |               |
 | `POST /api/projects`                          | Adds one: `{ url, room, slot, note }`                             | Yes           |
 | `PUT /api/projects/:id/room`                  | Moves your own project, or any if you are an admin: `{ room }`    | Yes           |

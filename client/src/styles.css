@@ -75,21 +75,38 @@ button:disabled {
   outline-offset: 2px;
 }
 
+/* Emotes on the left and the toolbar on the right, or below when there is no room. */
+.controls {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  /* Clicks between the buttons go to the hall. */
+  pointer-events: none;
+}
+.controls button {
+  pointer-events: auto;
+}
 .toolbar,
 .emotes {
-  position: fixed;
-  bottom: 16px;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 .toolbar {
-  right: 16px;
   justify-content: flex-end;
+  margin-left: auto;
 }
 .emotes {
-  left: 16px;
   max-width: 520px;
+}
+.has-news {
+  color: var(--brass);
+  border-color: var(--brass);
 }
 .hint,
 .toast,
@@ -329,11 +346,6 @@ a {
   font-size: 18px;
 }
 
-@media (max-width: 1100px) {
-  .emotes {
-    bottom: 72px;
-  }
-}
 @media (max-width: 640px) {
   .achievement-toast {
     top: 88px;
@@ -343,13 +355,10 @@ a {
     display: none;
   }
   .toolbar {
-    left: 16px;
+    width: 100%;
   }
   .toolbar button {
     flex: 1 1 40%;
-  }
-  .emotes {
-    bottom: 120px;
   }
 }
 
@@ -412,6 +421,33 @@ a {
 }
 .project-list .language {
   display: block;
+}
+
+.notifications {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.notifications button {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.notifications .unread {
+  border-color: var(--brass);
+}
+.notifications .new {
+  color: var(--brass);
+}
+.notifications .excerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .comments {

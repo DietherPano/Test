@@ -4,7 +4,13 @@ import { api } from './api.js';
 export function createStore() {
   const listeners = new Set();
   let state = {
-    hall: { rooms: {}, projects: [], newAchievements: [], reportedItemCount: 0 },
+    hall: {
+      rooms: {},
+      projects: [],
+      newAchievements: [],
+      reportedItemCount: 0,
+      unreadNotificationCount: 0,
+    },
     session: { isLoaded: false, user: null, signInUrl: null },
   };
   let changeCount = 0;
@@ -72,6 +78,7 @@ export function createStore() {
     addComment: (projectId, body) => change(() => api.addComment(projectId, body)),
     removeComment: (id) => change(() => api.removeComment(id)),
     reportComment: (id, report) => change(() => api.reportComment(id, report)),
+    markNotificationsRead: (lastId) => change(() => api.markNotificationsRead(lastId)),
     /** Runs a moderation call, which can change the hall, and returns its answer. */
     moderate: (call) => changeThenReload(call),
     visitProject: (id) => change(() => api.visitProject(id)),
