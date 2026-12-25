@@ -9,10 +9,12 @@ import {
   PILLAR,
   PLANT,
 } from '../art/furniture.js';
+import { drawLabel } from '../art/label.js';
+import { ROOM_THEMES } from '../art/room-themes.js';
 import { paintRoom } from '../art/room.js';
 import { TIERS, tierOf, trophyFor } from '../art/trophies.js';
 import { visitorSprites } from '../art/visitor.js';
-import { FLOOR, centerOf, slotTile } from './layout.js';
+import { FLOOR, TILE, centerOf, slotTile } from './layout.js';
 import { createLighting } from './lighting.js';
 import { toScreen } from './projection.js';
 
@@ -36,8 +38,7 @@ export function createRenderer(canvas, { signal }) {
   const lighting = createLighting();
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const camera = { x: 0, y: 0 };
-  let room = null; // { canvas, x, y }
-  let paintedLayout = null;
+  const pictures = new WeakMap(); // { canvas, x, y } of the empty room, by layout
 
   function resize() {
     // Not innerWidth: on phones that grows to fit an oversized canvas after rotating.
@@ -51,26 +52,30 @@ export function createRenderer(canvas, { signal }) {
     canvas.style.height = `${canvas.height * scale}px`;
   }
 
-  function paintLayout(layout) {
-    const width = layout.width - 2 * FLOOR.x;
-    const painted = paintRoom({ width, length: layout.height - FLOOR.x - FLOOR.y });
+  function paintLayout(layout, roomId) {
+    const doors = layout.doors.map(({ to, wall, tile }) => ({
+      to,
+      wall,
+      offset: tile * TILE - (wall === 'back' ? FLOOR.x : FLOOR.y),
+    }));
+    const painted = paintRoom({
+      width: layout.width - 2 * FLOOR.x,
+      length: layout.height - FLOOR.x - FLOOR.y,
+      doors,
+      theme: ROOM_THEMES[roomId],
+    });
     const corner = toScreen(FLOOR.x, FLOOR.y);
-    room = {
+    return {
       canvas: painted.canvas,
       x: corner.x - painted.corner.x,
       y: corner.y - painted.corner.y,
     };
-    paintedLayout = layout;
   }
 
-  function drawLabel(text, x, y, { color, background, border, padding }) {
-    const width = textWidth(text);
-    const left = x - Math.floor(width / 2);
-    ctx.fillStyle = border;
-    ctx.fillRect(left - 4, y - padding - 1, width + 8, 7 + padding * 2);
-    ctx.fillStyle = background;
-    ctx.fillRect(left - 3, y - padding, width + 6, 5 + padding * 2);
-    drawText(ctx, text, left, y, color);
+  function drawDoorName({ to, step }) {
+    const { x, y } = toScreen(step.x, step.y);
+    const style = { color: '#ffd98a', background: INK, border: '#d79b45', padding: 2 };
+    drawLabel(ctx, ROOM_THEMES[to].door, x, y - 56, style);
   }
 
   function drawGlow(slot, project) {
@@ -85,7 +90,12 @@ export function createRenderer(canvas, { signal }) {
   function drawPlaque(slot, project) {
     const { x, y } = tileToScreen(slotTile(slot));
     const name = fitText(project.repo ?? project.owner, PLAQUE_TEXT_WIDTH);
-    drawLabel(name, x, y + 13, { color: PAPER, background: INK, border: '#d79b45', padding: 2 });
+    drawLabel(ctx, name, x, y + 13, {
+      color: PAPER,
+      background: INK,
+      border: '#d79b45',
+      padding: 2,
+    });
   }
 
   function drawPedestal(slot, project, time) {
@@ -136,7 +146,7 @@ export function createRenderer(canvas, { signal }) {
     const x = Math.round(feet.x);
     let y = Math.round(feet.y) - 24;
     if (name) {
-      drawLabel(name, x, y, { color: PAPER, background: INK, border: '#45575c', padding: 1 });
+      drawLabel(ctx, name, x, y, { color: PAPER, background: INK, border: '#45575c', padding: 1 });
       y -= 4;
     }
     if (!person.emote) return;
@@ -168,7 +178,7 @@ export function createRenderer(canvas, { signal }) {
   function drawPrompt(slot, isTaken) {
     const { x, y } = tileToScreen(slotTile(slot));
     const style = { color: INK, background: PAPER, border: INK, padding: 3 };
-    drawLabel(isTaken ? 'E  VIEW' : 'E  CLAIM', x, y - (isTaken ? 56 : 48), style);
+    drawLabel(ctx, isTaken ? 'E  VIEW' : 'E  CLAIM', x, y - (isTaken ? 56 : 48), style);
   }
 
   addEventListener('resize', resize, { signal });
@@ -179,8 +189,9 @@ export function createRenderer(canvas, { signal }) {
     toScene: (x, y) => ({ x: x + camera.x, y: y + camera.y }),
 
     render(scene, time) {
-      const { layout, projects, player, others, activeSlot } = scene;
-      if (layout !== paintedLayout) paintLayout(layout);
+      const { roomId, layout, projects, player, others, activeSlot } = scene;
+      if (!pictures.has(layout)) pictures.set(layout, paintLayout(layout, roomId));
+      const room = pictures.get(layout);
       const target = toScreen(player.x, player.y);
       camera.x = scrollTo(target.x, canvas.width, room.x, room.canvas.width);
       camera.y = scrollTo(target.y - 16, canvas.height, room.y, room.canvas.height);
@@ -194,6 +205,7 @@ export function createRenderer(canvas, { signal }) {
       drawStanding(scene, time);
       projects.forEach((project, slot) => drawPlaque(slot, project));
       lighting.draw(ctx, camera, scene);
+      layout.doors.forEach(drawDoorName);
       for (const person of others) drawOverhead(person, person.name ?? 'Guest');
       drawOverhead(player, null);
       if (activeSlot !== null) drawPrompt(activeSlot, projects.has(activeSlot));

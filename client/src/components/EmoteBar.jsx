@@ -18,7 +18,7 @@ export function EmoteBar({ onEmote, isDisabled }) {
 
   return (
     <div className="emotes">
-      <p className="hint">Walk with WASD, arrows or a click. Press E at a pedestal.</p>
+      <p className="hint">Walk with WASD or a click. E opens a pedestal. Try the doors.</p>
       {EMOTES.map((emote, index) => (
         <button key={emote} type="button" onClick={() => onEmote(emote)}>
           <kbd>{index + 1}</kbd> {LABELS[emote]}

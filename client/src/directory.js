@@ -10,8 +10,8 @@ export const SORT_ORDERS = {
   },
 };
 
-/** An empty `language` means any language. */
-export const DEFAULT_FILTERS = { search: '', language: '', sort: 'likes' };
+/** An empty `room` or `language` means any. */
+export const DEFAULT_FILTERS = { search: '', room: '', language: '', sort: 'likes' };
 
 /** Every language in the hall, in alphabetical order. */
 export function listLanguages(projects) {
@@ -29,9 +29,10 @@ function matchesSearch(project, words) {
 }
 
 /** The projects to show, in order. A project has to contain every word of the search. */
-export function filterProjects(projects, { search, language, sort }) {
+export function filterProjects(projects, { search, room, language, sort }) {
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
   return projects
+    .filter((project) => !room || project.room === room)
     .filter((project) => !language || project.language === language)
     .filter((project) => matchesSearch(project, words))
     .sort(SORT_ORDERS[sort].compare);

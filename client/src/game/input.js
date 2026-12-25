@@ -25,6 +25,8 @@ export function createInput(canvas, { isPaused, onWalk, onUse, onPoint, signal }
       const direction = DIRECTIONS[event.code];
       if (direction) {
         event.preventDefault();
+        // Someone still holding a key after a door or a dialog has to press it again.
+        if (event.repeat) return;
         held.add(direction);
         onWalk();
       } else if (!event.repeat && isUseKey(event)) {

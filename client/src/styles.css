@@ -109,11 +109,12 @@ button:disabled {
   position: fixed;
   top: 16px;
   right: 16px;
+  text-align: right;
   pointer-events: none;
 }
 .toast {
   position: fixed;
-  top: 72px;
+  top: 88px;
   left: 50%;
   width: max-content;
   max-width: calc(100vw - 32px);
@@ -335,7 +336,7 @@ a {
 }
 @media (max-width: 640px) {
   .achievement-toast {
-    top: 72px;
+    top: 88px;
     width: max-content;
   }
   .hint {
@@ -397,7 +398,8 @@ a {
   grid-template-columns: 1fr 1fr;
   gap: 0 12px;
 }
-.directory-filters label:first-child {
+.directory-filters label:first-child,
+.directory-filters label:last-child {
   grid-column: 1 / -1;
 }
 /* A fixed height, so the window does not jump while someone types. */

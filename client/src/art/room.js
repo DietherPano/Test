@@ -1,8 +1,8 @@
 import { toMap, toScreen } from '../game/projection.js';
 import { drawSlanted, drawSprite } from './canvas.js';
 import { drawText, textWidth } from './font.js';
+import { ROOM_THEMES } from './room-themes.js';
 
-const TITLE = 'HALL OF ACHIEVEMENTS';
 const BRASS = '#d79b45';
 const WALL_HEIGHT = 88;
 const FLOOR_THICKNESS = 10;
@@ -21,17 +21,16 @@ const STARS = [
   [8, 22],
   [19, 28],
 ];
-const BACK_WALL = { face: '#28525a', panel: '#2f5f67', top: '#3f7780' };
-const SIDE_WALL = { face: '#1e4048', panel: '#234952', top: '#326069' };
+const DOOR = { width: 32, height: 40 };
 
-function carpetColor(fromMiddle, y) {
+function carpetColor(fromMiddle, y, { edge, base, pattern }) {
   const distance = Math.abs(fromMiddle);
-  if (distance >= 24) return '#5e1f33';
+  if (distance >= 24) return edge;
   if (distance >= 22) return BRASS;
   // A square on the map looks like a diamond on screen.
-  const pattern = Math.max(distance, Math.abs((y % 32) - 16));
-  if (pattern < 2) return BRASS;
-  return pattern < 7 ? '#b8464f' : '#9c2f42';
+  const fromCenter = Math.max(distance, Math.abs((y % 32) - 16));
+  if (fromCenter < 2) return BRASS;
+  return fromCenter < 7 ? pattern : base;
 }
 
 function plankColor(x, y, isLit) {
@@ -42,20 +41,30 @@ function plankColor(x, y, isLit) {
   return colors[(Math.floor(along / PLANK.length) * 7 + row * 5) % colors.length];
 }
 
+/** How far along the side wall its windows are. A door takes the place of a window. */
+function placeSideWindows(length, doors) {
+  const windows = [];
+  const inset = (WINDOW.gap - WINDOW.width) / 2;
+  for (let y = inset; y + WINDOW.width < length; y += WINDOW.gap) {
+    const isTaken = doors.some((door) => Math.abs(door.offset - y) < WINDOW.width);
+    if (!isTaken) windows.push(y);
+  }
+  return windows;
+}
+
 /** Whether light from a window in the side wall falls here. */
-function isMoonlit(x, y) {
-  if (x <= 14 || x >= 50) return false;
-  const across = (y % WINDOW.gap) - (WINDOW.gap - WINDOW.width) / 2;
-  return across > 0 && across < WINDOW.width && across % 16 > 1;
+function isMoonlit(x, y, sideWindows) {
+  if (x <= 14 || x >= 50 || y % 16 <= 1) return false;
+  return sideWindows.some((start) => y > start && y < start + WINDOW.width);
 }
 
 /** The floor's color at a position measured from the corner of the room, or null outside it. */
-function floorColor(x, y, { width, length }) {
+function floorColor(x, y, { width, length, carpet, sideWindows }) {
   if (x < 0 || y < 0 || x >= width || y >= length) return null;
   const fromMiddle = x - width / 2;
-  if (Math.abs(fromMiddle) < CARPET_RADIUS) return carpetColor(fromMiddle, y);
+  if (Math.abs(fromMiddle) < CARPET_RADIUS) return carpetColor(fromMiddle, y, carpet);
   if (x < 3 || y < 3) return '#4b2f2c';
-  return plankColor(x, y, isMoonlit(x, y));
+  return plankColor(x, y, isMoonlit(x, y, sideWindows));
 }
 
 /** The floor's edge, seen from the front as if the room were a model on a table. */
@@ -104,6 +113,21 @@ function paintWindow(rect, x, y) {
   rect('#d8c9a8', x, y + 19, width, 2);
 }
 
+/** An opening with a glimpse of the room behind it. */
+function paintDoor(rect, x, { backWall, carpet }) {
+  const { width, height } = DOOR;
+  const top = WALL_HEIGHT - height;
+  rect(BRASS, x - 3, top - 3, width + 6, height + 3);
+  rect('#4b2f2c', x - 1, top - 1, width + 2, height + 1);
+  rect(backWall.face, x, top, width, height - 12);
+  rect(backWall.panel, x + 6, top, 6, height - 14);
+  rect(backWall.panel, x + 20, top, 6, height - 14);
+  rect('#6d432f', x, WALL_HEIGHT - 12, width, 12);
+  rect(carpet.base, x + 8, WALL_HEIGHT - 12, 16, 12);
+  rect('#1a1420', x, top, width, 3);
+  rect('#1a1420', x, top, 2, height);
+}
+
 function paintWallFace(rect, width, colors) {
   rect(colors.face, 0, 0, width, WALL_HEIGHT);
   for (let x = 4; x < width; x += 16) rect(colors.panel, x, 10, 8, WALL_HEIGHT - 26);
@@ -113,18 +137,24 @@ function paintWallFace(rect, width, colors) {
   rect('#4b2f2c', 0, WALL_HEIGHT - 11, width, 11);
 }
 
-function paintSign(rect, g, width) {
-  const titleWidth = textWidth(TITLE) * 2;
+function paintSign(rect, g, width, title) {
+  const titleWidth = textWidth(title) * 2;
   // Even, so that slanting the wall never splits the letters' two-pixel dots.
   const x = Math.round((width - titleWidth) / 4) * 2;
   rect(BRASS, x - 10, 22, titleWidth + 20, 30);
   rect('#2a1b22', x - 8, 24, titleWidth + 16, 26);
-  drawText(g, TITLE, x, 32, '#ffd98a', 2);
+  drawText(g, title, x, 32, '#ffd98a', 2);
 }
 
-/** Paints walls and floor. `corner` is where the room's far corner ends up in the picture. */
-export function paintRoom({ width, length }) {
-  const size = { width, length };
+/**
+ * Paints walls and floor. `corner` is where the room's far corner ends up in the picture. Each
+ * door's `offset` is how far along its wall it starts, measured from that corner.
+ */
+export function paintRoom({ width, length, doors, theme }) {
+  const backDoors = doors.filter((door) => door.wall === 'back');
+  const sideDoors = doors.filter((door) => door.wall === 'side');
+  const sideWindows = placeSideWindows(length, sideDoors);
+  const size = { width, length, carpet: theme.carpet, sideWindows };
   const corner = { x: length + MARGIN, y: WALL_HEIGHT + MARGIN };
   const front = toScreen(width, length);
   const canvasSize = {
@@ -133,17 +163,20 @@ export function paintRoom({ width, length }) {
   };
 
   const backWall = drawSprite(width, WALL_HEIGHT, (rect, g) => {
-    paintWallFace(rect, width, BACK_WALL);
-    paintWindow(rect, 20, 20);
-    paintWindow(rect, width - 20 - WINDOW.width, 20);
-    paintSign(rect, g, width);
+    paintWallFace(rect, width, theme.backWall);
+    if (backDoors.length === 0) {
+      paintWindow(rect, 20, 20);
+      paintWindow(rect, width - 20 - WINDOW.width, 20);
+    }
+    for (const { offset, to } of backDoors) paintDoor(rect, offset, ROOM_THEMES[to]);
+    paintSign(rect, g, width, theme.sign);
   });
   const sideWall = drawSprite(length, WALL_HEIGHT, (rect) => {
-    paintWallFace(rect, length, SIDE_WALL);
-    const inset = (WINDOW.gap - WINDOW.width) / 2;
+    paintWallFace(rect, length, theme.sideWall);
     // This picture starts at the near end of the wall, so measure from the far end.
-    for (let y = inset; y + WINDOW.width < length; y += WINDOW.gap) {
-      paintWindow(rect, length - y - WINDOW.width, 20);
+    for (const y of sideWindows) paintWindow(rect, length - y - WINDOW.width, 20);
+    for (const { offset, to } of sideDoors) {
+      paintDoor(rect, length - offset - DOOR.width, ROOM_THEMES[to]);
     }
   });
 

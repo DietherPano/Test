@@ -2,8 +2,10 @@ import { useEffect, useRef } from 'react';
 import { useAction } from '../hooks/useAction.js';
 import { Dialog } from './Dialog.jsx';
 import { ErrorText } from './ErrorText.jsx';
+import { RoomSelect } from './RoomSelect.jsx';
 
-export function AddProjectDialog({ onSubmit, onAdded, onClose }) {
+/** `room` is the one chosen at first. */
+export function AddProjectDialog({ room, onSubmit, onClose }) {
   const urlRef = useRef(null);
   const { isBusy, error, run } = useAction();
 
@@ -12,10 +14,7 @@ export function AddProjectDialog({ onSubmit, onAdded, onClose }) {
   function handleSubmit(event) {
     event.preventDefault();
     const values = Object.fromEntries(new FormData(event.currentTarget));
-    run(async () => {
-      await onSubmit(values);
-      onAdded();
-    });
+    run(() => onSubmit(values));
   }
 
   return (
@@ -33,6 +32,7 @@ export function AddProjectDialog({ onSubmit, onAdded, onClose }) {
             spellCheck={false}
           />
         </label>
+        <RoomSelect defaultValue={room} />
         <label>
           What are you proud of? (optional)
           <textarea name="note" rows={3} maxLength={280} />

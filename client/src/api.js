@@ -31,6 +31,7 @@ export const api = {
   getHall: () => request('GET', '/api/projects'),
   addProject: (project) => request('POST', '/api/projects', project),
   removeProject: (id) => request('DELETE', `/api/projects/${id}`),
+  moveProject: (id, room) => request('PUT', `/api/projects/${id}/room`, { room }),
   reportProject: (id, report) => request('POST', `/api/projects/${id}/reports`, report),
   getComments: (projectId, limit) =>
     request('GET', `/api/projects/${projectId}/comments?limit=${limit}`),

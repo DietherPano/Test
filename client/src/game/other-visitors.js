@@ -17,28 +17,34 @@ export function startEmote(person, emote) {
   person.emoteSeconds = EMOTE_SECONDS;
 }
 
-/** The other people in the hall. Each glides toward the last position the server sent. */
+/** The other people, in every room. Each glides toward the last position the server sent. */
 export function createOtherVisitors() {
   const people = new Map();
 
-  function receive({ id, name, x, y, direction, isMoving, look, emote }) {
-    const person = people.get(id) ?? { x, y, walkTime: 0, emote: null, emoteSeconds: 0 };
-    Object.assign(person, { name, direction, isMoving, look, target: { x, y } });
+  function receive({ id, name, room, x, y, direction, isMoving, look, emote }) {
+    const known = people.get(id);
+    // Someone who changed rooms appears at the door instead of gliding there.
+    const isStaying = known?.room === room;
+    const person = isStaying ? known : { x, y, walkTime: 0, emote: null, emoteSeconds: 0 };
+    Object.assign(person, { name, room, direction, isMoving, look, target: { x, y } });
     if (emote) startEmote(person, emote);
     people.set(id, person);
   }
 
+  const listIn = (room) => [...people.values()].filter((person) => person.room === room);
+
   return {
-    list: () => [...people.values()],
+    /** Everyone in a room. */
+    list: listIn,
     clear: () => people.clear(),
 
-    /** The signed-in person drawn at this spot on screen, counting their name tag, or null. */
-    findNamedAt(screenX, screenY) {
+    /** The signed-in person drawn at this spot on screen in a room, counting their name tag, or null. */
+    findNamedAt(room, screenX, screenY) {
       const isHit = (person) => {
         const { x, y } = toScreen(person.x, person.y);
         return Math.abs(x - screenX) < 9 && screenY > y - 28 && screenY < y + 4;
       };
-      return [...people.values()].find((person) => person.name && isHit(person)) ?? null;
+      return listIn(room).find((person) => person.name && isHit(person)) ?? null;
     },
 
     /** Applies news from the server and returns how many others are here. */

@@ -8,18 +8,18 @@ const ADMIN_GITHUB_ID = 1; // ada
 const FAN_COUNT = 9;
 const PROJECTS = {
   ada: [
-    ['engine', 'My first real program.'],
-    ['notes', ''],
-    ['compiler', 'Took three rewrites.'],
+    ['engine', 'main', 'My first real program.'],
+    ['notes', 'web', ''],
+    ['compiler', 'main', 'Took three rewrites.'],
   ],
   bob: [
-    ['robot', 'It walks! Mostly.'],
-    ['weather', 'Forecasts for my balcony.'],
-    ['chess', ''],
+    ['robot', 'main', 'It walks! Mostly.'],
+    ['weather', 'mobile', 'Forecasts for my balcony.'],
+    ['chess', 'games', ''],
   ],
   eve: [
-    ['prize-winner', 'CLICK HERE to win a FREE phone!!!'],
-    ['cipher', 'Secret messages for friends.'],
+    ['prize-winner', 'web', 'CLICK HERE to win a FREE phone!!!'],
+    ['cipher', 'main', 'Secret messages for friends.'],
   ],
 };
 const LANGUAGES = {
@@ -40,16 +40,17 @@ const COMMENTS = [
 async function addSampleData(app) {
   const visitors = {};
   const ids = {};
-  let slot = 0;
+  const nextSlots = {};
   for (const [login, projects] of Object.entries(PROJECTS)) {
     app.fakeGitHub.currentLogin = login;
     visitors[login] = createVisitor(app.url);
     await visitors[login].signIn();
-    for (const [repo, note] of projects) {
-      const body = { url: `github.com/${login}/${repo}`, note, slot };
+    for (const [repo, room, note] of projects) {
+      const slot = nextSlots[room] ?? 0;
+      nextSlots[room] = slot + 1;
+      const body = { url: `github.com/${login}/${repo}`, note, room, slot };
       const { data } = await visitors[login].send('POST', '/api/projects', { body });
-      ids[repo] = data.projects.find((project) => project.slot === slot).id;
-      slot++;
+      ids[repo] = data.projects.find((project) => project.repo === repo).id;
     }
   }
 

@@ -1,11 +1,13 @@
 import { createRandomLook } from '../../../shared/character.js';
+import { DEFAULT_ROOM } from '../../../shared/rooms.js';
 import { createInput } from './input.js';
-import { CARPET_COLUMN, centerOf, createLayout, slotTile, tileAt } from './layout.js';
+import { CARPET_COLUMN, centerOf, slotTile, tileAt } from './layout.js';
 import { createOtherVisitors, fadeEmote, startEmote } from './other-visitors.js';
 import { findPath } from './pathfinding.js';
 import { animate, createPlayer, followPath, walk } from './player.js';
 import { toMap, toMapDirection } from './projection.js';
 import { createRenderer } from './renderer.js';
+import { createRooms } from './rooms.js';
 
 const WALK_SPEED = 84; // pixels per second
 const REACH = 27;
@@ -13,10 +15,11 @@ const START_ROW = 5;
 const MAX_FRAME_SECONDS = 0.05;
 
 /**
- * Runs the walkable hall. `onVisitSlot(slot)` fires when the visitor uses a pedestal, and
- * `onVisitPerson(login)` when they click someone who is signed in.
+ * Runs the walkable hall. `onVisitSlot({ room, slot })` fires when the visitor uses a pedestal,
+ * `onVisitPerson(login)` when they click someone who is signed in, and `onEnterRoom(room)` when
+ * they arrive in another room.
  */
-export function createGame(canvas, { onVisitSlot, onVisitPerson }) {
+export function createGame(canvas, { onVisitSlot, onVisitPerson, onEnterRoom }) {
   const listeners = new AbortController();
   const { signal } = listeners;
   // Spread arrivals over the carpet, so people do not appear on top of each other.
@@ -24,13 +27,14 @@ export function createGame(canvas, { onVisitSlot, onVisitPerson }) {
   const player = createPlayer(centerOf(startColumn), centerOf(START_ROW), createRandomLook());
   const others = createOtherVisitors();
   const renderer = createRenderer(canvas, { signal });
-  let layout = null;
-  let projects = new Map(); // by slot
+  const rooms = createRooms();
+  let roomId = DEFAULT_ROOM;
+  let room = null; // the current one, once loaded
   let path = [];
   let destinationSlot = null;
   let isPaused = false;
 
-  const findNearbySlot = () => layout?.findSlotNear(player, REACH) ?? null;
+  const findNearbySlot = () => room?.layout.findSlotNear(player, REACH) ?? null;
 
   function stopWalking() {
     path = [];
@@ -39,13 +43,26 @@ export function createGame(canvas, { onVisitSlot, onVisitPerson }) {
 
   function walkToTile(tile) {
     destinationSlot = null;
-    path = findPath(tileAt(player.x, player.y), tile, layout.isSolid).map(({ x, y }) => ({
+    path = findPath(tileAt(player.x, player.y), tile, room.layout.isSolid).map(({ x, y }) => ({
       x: centerOf(x),
       y: centerOf(y),
     }));
   }
 
-  function walkToSlot(slot) {
+  /** Puts the visitor at the door they would have come through. */
+  function enterRoom(id) {
+    const { doors } = rooms.get(id).layout;
+    const door = doors.find(({ to }) => to === roomId) ?? doors[0];
+    roomId = id;
+    room = rooms.get(id);
+    stopWalking();
+    input.release();
+    Object.assign(player, door.arrival);
+    onEnterRoom(id);
+  }
+
+  function walkToSlot({ room: id, slot }) {
+    if (id !== roomId) enterRoom(id);
     const { x, y } = slotTile(slot);
     walkToTile({ x, y: y + 1 });
     destinationSlot = slot;
@@ -57,32 +74,34 @@ export function createGame(canvas, { onVisitSlot, onVisitPerson }) {
     onWalk: stopWalking,
     onUse() {
       const slot = findNearbySlot();
-      if (slot !== null) onVisitSlot(slot);
+      if (slot !== null) onVisitSlot({ room: roomId, slot });
     },
     onPoint(canvasX, canvasY) {
-      if (!layout) return;
+      if (!room) return;
       const { x, y } = renderer.toScene(canvasX, canvasY);
-      const person = others.findNamedAt(x, y);
+      const person = others.findNamedAt(roomId, x, y);
       if (person) {
         onVisitPerson(person.name);
         return;
       }
-      const slot = layout.findSlotAt(x, y);
+      const slot = room.layout.findSlotAt(x, y);
       if (slot !== null) {
-        walkToSlot(slot);
+        walkToSlot({ room: roomId, slot });
         return;
       }
       const spot = toMap(x, y);
-      walkToTile(tileAt(spot.x, spot.y));
+      walkToTile(room.layout.findDoorAt(x, y)?.tiles[0] ?? tileAt(spot.x, spot.y));
     },
   });
 
   function setHall(hall) {
-    projects = new Map(hall.projects.map((project) => [project.slot, project]));
-    if (layout?.slots === hall.slots) return;
-    layout = createLayout(hall.slots);
+    const oldLayout = room?.layout;
+    rooms.setHall(hall);
+    room = rooms.get(roomId);
+    if (!room || room.layout === oldLayout) return;
+    const { layout } = room;
     stopWalking();
-    // The hall gets shorter when its last project is removed.
+    // The room gets shorter when its last project is removed.
     player.y = Math.min(player.y, centerOf(layout.rows - 2));
     if (layout.isBlocked(player.x, player.y)) player.x = centerOf(CARPET_COLUMN);
   }
@@ -97,15 +116,20 @@ export function createGame(canvas, { onVisitSlot, onVisitPerson }) {
     }
     const direction = toMapDirection(input.getDirection());
     const distance = WALK_SPEED * seconds;
-    if (direction.dx || direction.dy) walk(player, direction, distance, layout.isBlocked);
+    if (direction.dx || direction.dy) walk(player, direction, distance, room.layout.isBlocked);
     else followPath(player, path, distance);
     animate(player, seconds);
 
+    const door = room.layout.findDoorOn(tileAt(player.x, player.y));
+    if (door) {
+      enterRoom(door.to);
+      return;
+    }
     if (destinationSlot !== null && path.length === 0) {
       const slot = destinationSlot;
       destinationSlot = null;
       player.direction = 'up-right';
-      onVisitSlot(slot);
+      onVisitSlot({ room: roomId, slot });
     }
   }
 
@@ -114,10 +138,13 @@ export function createGame(canvas, { onVisitSlot, onVisitPerson }) {
   function tick(now) {
     const seconds = Math.min(MAX_FRAME_SECONDS, Math.max(0, now - lastFrame) / 1000);
     lastFrame = now;
-    if (layout) {
+    if (room) {
       update(seconds);
       const activeSlot = isPaused ? null : findNearbySlot();
-      renderer.render({ layout, projects, player, others: others.list(), activeSlot }, now / 1000);
+      const { layout, projects } = room;
+      const people = others.list(roomId);
+      const scene = { roomId, layout, projects, player, others: people, activeSlot };
+      renderer.render(scene, now / 1000);
     }
     frame = requestAnimationFrame(tick);
   }
@@ -127,6 +154,7 @@ export function createGame(canvas, { onVisitSlot, onVisitPerson }) {
     setHall,
     walkToSlot,
     findNearbySlot,
+    getRoom: () => roomId,
     updateOthers: others.applyUpdate,
     clearOthers: others.clear,
     showEmote: (emote) => startEmote(player, emote),
@@ -138,6 +166,7 @@ export function createGame(canvas, { onVisitSlot, onVisitPerson }) {
     },
     /** What other visitors need to know about us. */
     getPlayerState: () => ({
+      room: roomId,
       x: Math.round(player.x),
       y: Math.round(player.y),
       direction: player.direction,

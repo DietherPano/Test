@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { DEFAULT_ROOM, ROOMS } from '../../shared/rooms.js';
 import { AchievementToast } from './components/AchievementToast.jsx';
 import { EmoteBar } from './components/EmoteBar.jsx';
 import { HallCanvas } from './components/HallCanvas.jsx';
@@ -15,6 +16,7 @@ export function App({ store, initialMessage, initialDialog }) {
   const [message, setMessage] = useState(initialMessage);
   const [dialog, setDialog] = useState(initialDialog); // { type, ...details } or null
   const [game, setGame] = useState(null);
+  const [room, setRoom] = useState(DEFAULT_ROOM);
   const { hall, session } = useHallData(store, setMessage);
   const { user } = session;
   const [look, setLook] = useLook(store, user, setMessage);
@@ -23,12 +25,14 @@ export function App({ store, initialMessage, initialDialog }) {
 
   /** Opens a pedestal: its project, or the form to claim it. */
   const visitSlot = useCallback(
-    (slot) => {
+    (place) => {
       const { hall: latest, session: latestSession } = store.getState();
       const isSignedIn = latestSession.user !== null;
-      const project = latest.projects.find((candidate) => candidate.slot === slot);
+      const project = latest.projects.find(
+        (candidate) => candidate.room === place.room && candidate.slot === place.slot,
+      );
       if (!project) {
-        setDialog(isSignedIn ? { type: 'add', slot } : { type: 'sign-in' });
+        setDialog(isSignedIn ? { type: 'add', ...place } : { type: 'sign-in' });
         return;
       }
       setDialog({ type: 'project', id: project.id });
@@ -48,9 +52,9 @@ export function App({ store, initialMessage, initialDialog }) {
   useEffect(() => game?.setPaused(dialog !== null), [game, dialog]);
 
   function openAddDialog() {
-    const slot = findFreeSlot(hall, game.findNearbySlot());
+    const slot = findFreeSlot(hall, room, game.findNearbySlot());
     if (slot === null) setMessage('The hall is still loading. Try again in a moment.');
-    else visitSlot(slot);
+    else visitSlot({ room, slot });
   }
 
   function signOut() {
@@ -63,9 +67,16 @@ export function App({ store, initialMessage, initialDialog }) {
 
   return (
     <>
-      <HallCanvas onReady={setGame} onVisitSlot={visitSlot} onVisitPerson={visitPerson} />
+      <HallCanvas
+        onReady={setGame}
+        onVisitSlot={visitSlot}
+        onVisitPerson={visitPerson}
+        onEnterRoom={setRoom}
+      />
       <p className="visitor-count">
-        {visitorCount === 1 ? 'Only you here' : `${visitorCount} here`}
+        {ROOMS[room]}
+        <br />
+        {visitorCount === 1 ? 'Only you here' : `${visitorCount} in all rooms`}
       </p>
       <EmoteBar onEmote={sendEmote} isDisabled={dialog !== null} />
       <Toolbar
@@ -93,7 +104,7 @@ export function App({ store, initialMessage, initialDialog }) {
         onOpen={setDialog}
         onSignOut={signOut}
         onClose={() => setDialog(null)}
-        onWalkToSlot={(slot) => game.walkToSlot(slot)}
+        onWalkToSlot={(place) => game.walkToSlot(place)}
       />
     </>
   );

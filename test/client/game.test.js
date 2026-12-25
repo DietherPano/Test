@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { centerOf, createLayout, slotTile } from '../../client/src/game/layout.js';
+import { ROOMS } from '../../shared/rooms.js';
+import { DOORS } from '../../client/src/game/doors.js';
+import { centerOf, createLayout, slotTile, tileAt } from '../../client/src/game/layout.js';
 import { EMOTE_SECONDS, createOtherVisitors } from '../../client/src/game/other-visitors.js';
 import { findPath } from '../../client/src/game/pathfinding.js';
 import { toMap, toMapDirection, toScreen } from '../../client/src/game/projection.js';
 import { createPlayer, followPath, walk } from '../../client/src/game/player.js';
 
-const layout = createLayout(12);
+const layout = createLayout(12, DOORS.main);
 
 test('every pedestal can be reached from the entrance', () => {
   for (let slot = 0; slot < layout.slots; slot++) {
@@ -36,7 +38,7 @@ test('a waypoint underfoot is cleared even on a tiny step', () => {
 });
 
 test('walking stops at the wall', () => {
-  const player = createPlayer(centerOf(1), centerOf(5));
+  const player = createPlayer(centerOf(1), centerOf(7));
   for (let i = 0; i < 100; i++) walk(player, { dx: -1, dy: 0 }, 1, layout.isBlocked);
   assert.ok(player.x >= centerOf(1) - 4 && !layout.isBlocked(player.x, player.y));
 });
@@ -46,6 +48,7 @@ test('other visitors glide to their new position, and leave', () => {
   const visitor = {
     id: 'a',
     name: 'ada',
+    room: 'main',
     x: 0,
     y: 0,
     direction: 'down-right',
@@ -54,7 +57,7 @@ test('other visitors glide to their new position, and leave', () => {
   };
   assert.equal(others.applyUpdate({ visitors: [visitor], left: [] }), 1);
   others.applyUpdate({ visitors: [{ ...visitor, x: 10 }], left: [] });
-  const [person] = others.list();
+  const [person] = others.list('main');
   assert.equal(person.x, 0);
   others.update(0.016);
   assert.ok(person.x > 0 && person.x < 10);
@@ -68,6 +71,7 @@ test('an emote shows for a while, then goes away', () => {
   const visitor = {
     id: 'a',
     name: null,
+    room: 'main',
     x: 0,
     y: 0,
     direction: 'up-left',
@@ -76,9 +80,9 @@ test('an emote shows for a while, then goes away', () => {
   };
   others.applyUpdate({ visitors: [{ ...visitor, emote: 'wave' }], left: [] });
   others.applyUpdate({ visitors: [visitor], left: [] });
-  assert.equal(others.list()[0].emote, 'wave', 'moving does not cancel it');
+  assert.equal(others.list('main')[0].emote, 'wave', 'moving does not cancel it');
   others.update(EMOTE_SECONDS + 0.1);
-  assert.equal(others.list()[0].emote, null);
+  assert.equal(others.list('main')[0].emote, null);
 });
 
 test('the view maps to screen and back, so clicks land where they look', () => {
@@ -109,4 +113,47 @@ test('each pedestal can be clicked where it is drawn', () => {
     const { x, y } = toScreen(centerOf(tile.x), centerOf(tile.y));
     assert.equal(layout.findSlotAt(x, y - 20), slot);
   }
+});
+
+test('doors connect every room to the main hall and back', () => {
+  for (const room of Object.keys(ROOMS)) {
+    const { doors, isSolid, isBlocked, findDoorOn, findDoorAt } = createLayout(12, DOORS[room]);
+    for (const door of doors) {
+      assert.ok(
+        DOORS[door.to].some(({ to }) => to === room),
+        `${door.to} leads back to ${room}`,
+      );
+      const { x, y } = door.arrival;
+      assert.equal(isBlocked(x, y), false, 'there is room to arrive');
+      assert.equal(findDoorOn(tileAt(x, y)), null, 'arriving does not lead straight back');
+      for (const tile of door.tiles) {
+        assert.ok(findPath(tileAt(x, y), tile, isSolid).length > 0);
+        assert.equal(findDoorOn(tile), door);
+      }
+      const step = toScreen(door.step.x, door.step.y);
+      assert.equal(findDoorAt(step.x, step.y - 20), door, 'it can be clicked where it is drawn');
+    }
+  }
+  const reachable = DOORS.main.map(({ to }) => to).sort();
+  assert.deepEqual(['main', ...reachable].sort(), Object.keys(ROOMS).sort());
+});
+
+test('people are only seen in their own room, and appear at once after changing', () => {
+  const others = createOtherVisitors();
+  const visitor = {
+    id: 'a',
+    name: 'ada',
+    room: 'main',
+    x: 0,
+    y: 0,
+    direction: 'up-left',
+    look: {},
+  };
+  others.applyUpdate({ visitors: [visitor], left: [] });
+  assert.equal(others.list('web').length, 0);
+  assert.equal(others.applyUpdate({ visitors: [{ ...visitor, room: 'web', x: 50 }], left: [] }), 1);
+  assert.equal(others.list('main').length, 0);
+  assert.equal(others.list('web')[0].x, 50);
+  assert.equal(others.findNamedAt('main', 50, 20), null);
+  assert.equal(others.findNamedAt('web', 50, 20).name, 'ada');
 });

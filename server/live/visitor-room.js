@@ -1,13 +1,15 @@
 import { isLook } from '../../shared/character.js';
 import { DIRECTIONS, EMOTES } from '../../shared/live-protocol.js';
+import { isRoom } from '../../shared/rooms.js';
 
 const MAX_COORDINATE = 100_000;
 const isCoordinate = (value) => Number.isFinite(value) && value >= 0 && value <= MAX_COORDINATE;
 
 /** Copies only the known fields, or returns null if any is wrong. */
 function readState(value) {
-  const { x, y, direction, isMoving, look } = value ?? {};
+  const { room, x, y, direction, isMoving, look } = value ?? {};
   const isValid =
+    isRoom(room) &&
     isCoordinate(x) &&
     isCoordinate(y) &&
     DIRECTIONS.includes(direction) &&
@@ -15,7 +17,7 @@ function readState(value) {
     isLook(look);
   if (!isValid) return null;
   const { hair, skin, outfit } = look;
-  return { x, y, direction, isMoving, look: { hair, skin, outfit } };
+  return { room, x, y, direction, isMoving, look: { hair, skin, outfit } };
 }
 
 /** Tracks who is in the hall and what changed since the last update. Knows nothing of sockets. */

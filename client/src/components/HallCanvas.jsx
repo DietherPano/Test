@@ -2,17 +2,17 @@ import { useEffect, useRef } from 'react';
 import { createGame } from '../game/game.js';
 
 /** Runs the game on a canvas. The game draws itself, so React never re-renders the hall. */
-export function HallCanvas({ onReady, onVisitSlot, onVisitPerson }) {
+export function HallCanvas({ onReady, onVisitSlot, onVisitPerson, onEnterRoom }) {
   const canvasRef = useRef(null);
 
   useEffect(() => {
-    const game = createGame(canvasRef.current, { onVisitSlot, onVisitPerson });
+    const game = createGame(canvasRef.current, { onVisitSlot, onVisitPerson, onEnterRoom });
     onReady(game);
     return () => {
       onReady(null);
       game.destroy();
     };
-  }, [onReady, onVisitSlot, onVisitPerson]);
+  }, [onReady, onVisitSlot, onVisitPerson, onEnterRoom]);
 
   return (
     <canvas

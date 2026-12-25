@@ -34,6 +34,7 @@ test('stores a project with its GitHub details and owner', async () => {
   const [{ id, addedById, ...project }] = data.projects;
   assert.ok(id && addedById);
   assert.deepEqual(project, {
+    room: 'main',
     slot: 2,
     url: 'https://github.com/ada/engine',
     owner: 'ada',
@@ -101,5 +102,42 @@ test('blocks changes sent from other websites', async () => {
 });
 
 test('the hall grows so there is always an empty row', async () => {
-  assert.equal((await add(ada, 'github.com/ada/last', 11)).data.slots, 16);
+  assert.equal((await add(ada, 'github.com/ada/last', 11)).data.rooms.main, 16);
+});
+
+test('each room has its own pedestals', async () => {
+  const addTo = (room, url) => ada.send('POST', '/api/projects', { body: { url, slot: 0, room } });
+  await addTo('main', 'github.com/ada/engine');
+  assert.equal((await addTo('games', 'github.com/ada/chess')).status, 200);
+  assert.equal((await addTo('games', 'github.com/ada/other')).status, 409);
+  for (const room of ['attic', 'constructor', '', null, 7]) {
+    assert.equal((await addTo(room, 'github.com/ada/other')).status, 400, String(room));
+  }
+});
+
+test('owners and admins move a project to a free pedestal in another room', async () => {
+  await add(ada, 'github.com/ada/one', 0);
+  const { data } = await add(ada, 'github.com/ada/two', 5);
+  const [one, two] = data.projects;
+  const move = (visitor, { id }, room) =>
+    visitor.send('PUT', `/api/projects/${id}/room`, { body: { room } });
+  const placeOf = (hall, { id }) => {
+    const { room, slot } = hall.projects.find((project) => project.id === id);
+    return [room, slot];
+  };
+  await bob.send('PUT', `/api/projects/${two.id}/like`);
+  await move(ada, one, 'ai');
+  const moved = (await move(ada, two, 'ai')).data;
+  assert.deepEqual(
+    [placeOf(moved, one), placeOf(moved, two)],
+    [
+      ['ai', 0],
+      ['ai', 1],
+    ],
+  );
+  assert.equal(moved.projects.find(({ id }) => id === two.id).likes, 1, 'likes come along');
+  assert.deepEqual(placeOf((await move(ada, two, 'ai')).data, two), ['ai', 1], 'already there');
+  assert.equal((await move(bob, one, 'web')).status, 403);
+  assert.equal((await move(ada, one, 'attic')).status, 400);
+  assert.equal((await move(createVisitor(app.url), one, 'web')).status, 401);
 });

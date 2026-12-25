@@ -31,7 +31,30 @@ export function slotTile(slot) {
   };
 }
 
-export function createLayout(slots) {
+/** Works out where a door from doors.js is. */
+function placeDoor(door) {
+  const { wall, tile } = door;
+  const middle = (tile + 1) * TILE;
+  if (wall === 'back') {
+    return {
+      ...door,
+      tiles: [tile, tile + 1].map((x) => ({ x, y: WALL_ROWS - 1 })),
+      /** The middle of its doorstep. */
+      step: { x: middle, y: FLOOR.y },
+      /** Where someone who comes through it ends up. */
+      arrival: { x: middle, y: centerOf(WALL_ROWS + 1), direction: 'down-left' },
+    };
+  }
+  return {
+    ...door,
+    tiles: [tile, tile + 1].map((y) => ({ x: 0, y })),
+    step: { x: FLOOR.x, y: middle },
+    arrival: { x: centerOf(2), y: middle, direction: 'down-right' },
+  };
+}
+
+export function createLayout(slots, roomDoors = []) {
+  const doors = roomDoors.map(placeDoor);
   const slotRows = slots / SLOT_COLUMNS.length;
   const rows = FIRST_SLOT_ROW + slotRows * SLOT_ROW_GAP;
   const slotTiles = Array.from({ length: slots }, (_, slot) => slotTile(slot));
@@ -44,7 +67,12 @@ export function createLayout(slots) {
   ).flat();
   const occupied = new Set([...slotTiles, ...props].map(({ x, y }) => `${x},${y}`));
 
+  /** The door whose opening covers this tile, or null. */
+  const findDoorOn = ({ x, y }) =>
+    doors.find((door) => door.tiles.some((tile) => tile.x === x && tile.y === y)) ?? null;
+
   function isSolid({ x, y }) {
+    if (findDoorOn({ x, y })) return false;
     const isOutside = x < 1 || x >= COLUMNS - 1 || y < WALL_ROWS || y >= rows - 1;
     return isOutside || occupied.has(`${x},${y}`);
   }
@@ -76,8 +104,18 @@ export function createLayout(slots) {
     return slot === -1 ? null : slot;
   }
 
+  /** The door drawn at this spot on screen, or null. */
+  function findDoorAt(screenX, screenY) {
+    const isHit = ({ step }) => {
+      const { x, y } = toScreen(step.x, step.y);
+      return Math.abs(screenX - x) < 18 && screenY > y - 62 && screenY < y + 6;
+    };
+    return doors.find(isHit) ?? null;
+  }
+
   return {
     slots,
+    doors,
     rows,
     props,
     width: COLUMNS * TILE,
@@ -86,5 +124,7 @@ export function createLayout(slots) {
     isBlocked,
     findSlotNear,
     findSlotAt,
+    findDoorAt,
+    findDoorOn,
   };
 }

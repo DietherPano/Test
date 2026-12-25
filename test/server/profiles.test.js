@@ -85,7 +85,9 @@ test('a profile shows projects, badges and character to anyone', async () => {
   ]);
   assert.equal(data.login, 'ada');
   assert.deepEqual(data.look, look);
-  assert.deepEqual(data.projects, [{ id, slot: 0, owner: 'ada', repo: 'one', likes: 1 }]);
+  assert.deepEqual(data.projects, [
+    { id, room: 'main', slot: 0, owner: 'ada', repo: 'one', likes: 1 },
+  ]);
   assert.deepEqual(data.achievements.map((earned) => earned.id).sort(), [
     'first-fan',
     'on-display',

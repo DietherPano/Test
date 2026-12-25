@@ -1,6 +1,7 @@
 import { DEFAULT_FILTERS, SORT_ORDERS, filterProjects, listLanguages } from '../directory.js';
 import { Dialog } from './Dialog.jsx';
 import { ProjectList } from './ProjectList.jsx';
+import { RoomSelect } from './RoomSelect.jsx';
 
 function DirectoryFilters({ languages, filters, onChange }) {
   const update = (event) => onChange({ ...filters, [event.target.name]: event.target.value });
@@ -17,6 +18,9 @@ function DirectoryFilters({ languages, filters, onChange }) {
           onChange={update}
         />
       </label>
+      <RoomSelect value={filters.room} onChange={update}>
+        <option value="">Any</option>
+      </RoomSelect>
       <label>
         Language
         <select name="language" value={filters.language} onChange={update}>
@@ -63,7 +67,7 @@ function Results({ projects, filters, onPick, onClear }) {
   );
 }
 
-/** Finds a project in the hall. Picking one passes its pedestal to `onPick`. */
+/** Finds a project in the hall. Picking one passes it to `onPick`. */
 export function DirectoryDialog({ projects, filters, onChangeFilters, onPick, onClose }) {
   const languages = listLanguages(projects);
   // The last project in the chosen language may have been removed.

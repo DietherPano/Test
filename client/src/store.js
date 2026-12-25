@@ -4,7 +4,7 @@ import { api } from './api.js';
 export function createStore() {
   const listeners = new Set();
   let state = {
-    hall: { slots: 0, projects: [], newAchievements: [], reportedItemCount: 0 },
+    hall: { rooms: {}, projects: [], newAchievements: [], reportedItemCount: 0 },
     session: { isLoaded: false, user: null, signInUrl: null },
   };
   let changeCount = 0;
@@ -76,6 +76,7 @@ export function createStore() {
     moderate: (call) => changeThenReload(call),
     visitProject: (id) => change(() => api.visitProject(id)),
     addProject: (project) => change(() => api.addProject(project)),
+    moveProject: (id, room) => change(() => api.moveProject(id, room)),
     removeProject: (id) => change(() => api.removeProject(id)),
     toggleLike: ({ id, isLiked }) => change(() => (isLiked ? api.unlike(id) : api.like(id))),
   };

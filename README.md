@@ -24,6 +24,10 @@ For production, run `npm run build` and then `npm start`.
 
 When you deploy, create a second OAuth App for the public address and set `BASE_URL` to it. Use `https`, which also makes the session cookies HTTPS-only.
 
+## Rooms
+
+The main hall has doors to the Web, Games, AI and Mobile rooms. People choose a room when they add a project, and can move it later from the project's window. Admins can move any project.
+
 ## Moderation
 
 Anyone signed in can report a project or a comment. Admins get a **Reports** button to keep it, remove it or ban the person. A ban signs them out, deletes their projects, likes and comments, and stops them signing in until it is lifted.
@@ -66,6 +70,7 @@ Limits on how often people can do things are in `server/middleware/rate-limits.j
 - **React stays out of the game.** Components call methods on the game object, and the game reports back through callbacks.
 - **Errors.** Throw `HttpError` for anything the visitor should read. Everything else is logged and shown as a generic message.
 - **Database changes.** Add a numbered file to `migrations/`. Never edit one that has already run anywhere.
+- **New rooms.** Add it to `shared/rooms.js`, give it doors in `client/src/game/doors.js` and colors in `client/src/art/room-themes.js`.
 - **New achievements.** Add it to `shared/achievements.js`, give it a rule in `achievement-service.js` and a badge in `client/src/art/badges.js`.
 - **Names.** Files are `kebab-case`, except components (`Dialog.jsx`) and hooks (`useLook.js`); functions are verbs, and booleans start with `is` or `has`.
 - **Before committing,** run `npm run format`, `npm run lint` and `npm test`. Lint also limits file length, nesting and complexity.
@@ -84,8 +89,9 @@ Limits on how often people can do things are in `server/middleware/rate-limits.j
 | `DELETE /api/moderation/projects/:id/reports` | Dismisses the reports on a project                                | Admin         |
 | `DELETE /api/moderation/comments/:id/reports` | Dismisses the reports on a comment                                | Admin         |
 | `PUT` / `DELETE /api/moderation/bans/:userId` | Bans someone / lifts a ban                                        | Admin         |
-| `GET /api/projects`                           | Lists projects and the number of pedestals                        |               |
-| `POST /api/projects`                          | Adds one: `{ url, slot, note }`                                   | Yes           |
+| `GET /api/projects`                           | Lists projects and the number of pedestals in each room           |               |
+| `POST /api/projects`                          | Adds one: `{ url, room, slot, note }`                             | Yes           |
+| `PUT /api/projects/:id/room`                  | Moves your own project, or any if you are an admin: `{ room }`    | Yes           |
 | `DELETE /api/projects/:id`                    | Removes your own project, or any if you are an admin              | Yes           |
 | `PUT /api/projects/:id/visit`                 | Remembers that you opened a project                               | Yes           |
 | `POST /api/projects/:id/reports`              | Reports it: `{ reason, details }`                                 | Yes           |

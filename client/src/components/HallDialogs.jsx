@@ -1,7 +1,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import { api } from '../api.js';
 import { DEFAULT_FILTERS } from '../directory.js';
-import { projectName } from '../projects.js';
+import { findFreeSlot, projectName } from '../projects.js';
 import { AddProjectDialog } from './AddProjectDialog.jsx';
 import { CharacterDialog } from './CharacterDialog.jsx';
 import { Comments } from './Comments.jsx';
@@ -27,6 +27,7 @@ const DIALOGS = {
         project={project}
         user={user}
         onToggleLike={store.toggleLike}
+        onMove={store.moveProject}
         onRemove={store.removeProject}
         onReport={() => onOpen({ type: 'report-project', id, subject: projectName(project) })}
         onClose={onClose}
@@ -50,10 +51,15 @@ const DIALOGS = {
       </ProjectDialog>
     );
   },
-  add: ({ slot }, { store, closeAndWalkTo, onClose }) => (
+  add: ({ room, slot }, { hall, store, closeAndWalkTo, onClose }) => (
     <AddProjectDialog
-      onSubmit={(values) => store.addProject({ ...values, slot })}
-      onAdded={() => closeAndWalkTo(slot)}
+      room={room}
+      onSubmit={async (values) => {
+        const isHere = values.room === room;
+        const place = { room: values.room, slot: isHere ? slot : findFreeSlot(hall, values.room) };
+        await store.addProject({ ...values, ...place });
+        closeAndWalkTo(place);
+      }}
       onClose={onClose}
     />
   ),
@@ -76,7 +82,7 @@ const DIALOGS = {
       key={login}
       login={login}
       ownLook={user?.login === login ? look : null}
-      onPickSlot={closeAndWalkTo}
+      onPickProject={closeAndWalkTo}
       onEditLook={() => onOpen({ type: 'character' })}
       onSignOut={onSignOut}
       onBan={user?.isAdmin ? (userId) => store.moderate(() => api.ban(userId)) : null}
@@ -108,9 +114,10 @@ export function HallDialogs({ dialog, onWalkToSlot, ...props }) {
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   if (!dialog) return null;
 
-  function closeAndWalkTo(slot) {
+  /** Takes anything with a `room` and a `slot`, such as a project. */
+  function closeAndWalkTo(place) {
     props.onClose();
-    onWalkToSlot(slot);
+    onWalkToSlot(place);
   }
 
   const { user, signInUrl } = session;

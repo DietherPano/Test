@@ -48,6 +48,18 @@ test('needs every word of the search, in any order', () => {
   assert.deepEqual(find({ search: '   ' }).length, 4);
 });
 
+test('filters by room', () => {
+  const projects = [
+    { ...PROJECTS[0], room: 'main' },
+    { ...PROJECTS[1], room: 'games' },
+  ];
+  const found = filterProjects(projects, { ...DEFAULT_FILTERS, room: 'games' });
+  assert.deepEqual(
+    found.map(({ id }) => id),
+    [2],
+  );
+});
+
 test('filters by language together with a search', () => {
   assert.deepEqual(find({ language: 'Rust' }), [4, 1]);
   assert.deepEqual(find({ language: 'Rust', search: 'ada' }), [1]);

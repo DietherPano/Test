@@ -19,7 +19,7 @@ export function createLighting() {
   }
 
   return {
-    draw(ctx, camera, { player, others, projects }) {
+    draw(ctx, camera, { layout, player, others, projects }) {
       const { width, height } = ctx.canvas;
       // Setting the size also clears the canvas and its state.
       shade.width = width;
@@ -35,6 +35,7 @@ export function createLighting() {
       for (const column of WALL_LAMP_COLUMNS) {
         cutLight(column * TILE, WALL_ROWS * TILE, 80, LAMP_HEIGHT);
       }
+      for (const { step } of layout.doors) cutLight(step.x, step.y, 56, 20);
       for (const slot of projects.keys()) {
         const tile = slotTile(slot);
         cutLight(centerOf(tile.x), centerOf(tile.y), 56, 12);

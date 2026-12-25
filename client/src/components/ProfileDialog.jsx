@@ -35,7 +35,7 @@ function Badges({ earned }) {
   );
 }
 
-function ProfileDetails({ profile, look, accountButtons, onPickSlot }) {
+function ProfileDetails({ profile, look, accountButtons, onPickProject }) {
   const { login, projects, achievements, joinedAt } = profile;
   const totalLikes = projects.reduce((sum, project) => sum + project.likes, 0);
 
@@ -60,7 +60,7 @@ function ProfileDetails({ profile, look, accountButtons, onPickSlot }) {
       <Badges earned={achievements} />
       <h3>Projects</h3>
       {projects.length === 0 && <p className="meta">Nothing on display yet.</p>}
-      <ProjectList projects={projects} onPick={onPickSlot} />
+      <ProjectList projects={projects} onPick={onPickProject} />
     </>
   );
 }
@@ -100,7 +100,14 @@ function BanButton({ login, onBan }) {
  * `ownLook` is set when this is the visitor's own profile, which adds account buttons. `onBan` is
  * set when the visitor is an admin.
  */
-export function ProfileDialog({ login, ownLook, onPickSlot, onBan, onClose, ...accountActions }) {
+export function ProfileDialog({
+  login,
+  ownLook,
+  onPickProject,
+  onBan,
+  onClose,
+  ...accountActions
+}) {
   const { profile, error } = useProfile(login);
   const accountButtons = ownLook && <AccountButtons {...accountActions} />;
 
@@ -123,7 +130,7 @@ export function ProfileDialog({ login, ownLook, onPickSlot, onBan, onClose, ...a
         profile={profile}
         look={ownLook ?? profile.look}
         accountButtons={accountButtons}
-        onPickSlot={onPickSlot}
+        onPickProject={onPickProject}
       />
       {onBan && !ownLook && <BanButton login={profile.login} onBan={ban} />}
     </Dialog>

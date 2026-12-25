@@ -6,7 +6,7 @@ import { LIVE_PATH } from '../../shared/live-protocol.js';
 import { createVisitor, startApp } from '../helpers/start-app.js';
 
 const LOOK = { hair: 'red', skin: 'honey', outfit: 'blue' };
-const STATE = { x: 10, y: 20, direction: 'down-left', isMoving: false, look: LOOK };
+const STATE = { room: 'games', x: 10, y: 20, direction: 'down-left', isMoving: false, look: LOOK };
 
 let app;
 before(async () => {
@@ -69,6 +69,7 @@ test('ignores malformed messages without dropping the connection', async () => {
     null,
     { ...STATE, x: 'NaN' },
     { ...STATE, y: -1 },
+    { ...STATE, room: 'attic' },
     { ...STATE, direction: 'sideways' },
     { ...STATE, look: { ...LOOK, hair: 'constructor' } },
   ];

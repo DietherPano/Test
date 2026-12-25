@@ -1,9 +1,11 @@
 import { useEffect } from 'react';
+import { ROOMS } from '../../../shared/rooms.js';
 import { TIERS, tierOf } from '../art/trophies.js';
 import { useAction } from '../hooks/useAction.js';
 import { projectName } from '../projects.js';
 import { Dialog } from './Dialog.jsx';
 import { ErrorText } from './ErrorText.jsx';
+import { RoomSelect } from './RoomSelect.jsx';
 
 function describe({ likes, language, stars }) {
   const parts = [`${TIERS[tierOf(likes)].name} trophy`];
@@ -12,11 +14,32 @@ function describe({ likes, language, stars }) {
   return parts.join(', ');
 }
 
+const isManager = (project, user) => project.isMine || Boolean(user?.isAdmin);
+
+function MoveProject({ project, onMove }) {
+  const { isBusy, error, run } = useAction();
+
+  return (
+    <>
+      <RoomSelect
+        value={project.room}
+        disabled={isBusy}
+        onChange={(event) => {
+          const { value } = event.target;
+          run(() => onMove(project.id, value));
+        }}
+      />
+      <ErrorText>{error}</ErrorText>
+    </>
+  );
+}
+
 /** `children` go below the project, inside the same window. */
 export function ProjectDialog({
   project,
   user,
   onToggleLike,
+  onMove,
   onRemove,
   onReport,
   onOpenProfile,
@@ -32,6 +55,8 @@ export function ProjectDialog({
     if (isGone) onClose();
   }, [isGone, onClose]);
   if (isGone) return null;
+
+  const canManage = isManager(project, user);
 
   function toggleLike() {
     if (user) run(() => onToggleLike(project));
@@ -54,6 +79,7 @@ export function ProjectDialog({
         <button type="button" className="link" onClick={() => onOpenProfile(project.addedBy)}>
           {project.addedBy}
         </button>
+        , {ROOMS[project.room]}
       </p>
       <ErrorText>{error}</ErrorText>
       <div className="actions">
@@ -74,12 +100,13 @@ export function ProjectDialog({
             Report
           </button>
         )}
-        {(project.isMine || user?.isAdmin) && (
+        {canManage && (
           <button type="button" className="quiet" disabled={isBusy} onClick={remove}>
             Remove
           </button>
         )}
       </div>
+      {canManage && <MoveProject project={project} onMove={onMove} />}
       {children}
     </Dialog>
   );

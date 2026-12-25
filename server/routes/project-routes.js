@@ -24,6 +24,11 @@ export function createProjectRoutes({
     sendHall(req, res);
   });
 
+  router.put('/:id/room', requireUser, parseBody, (req, res) => {
+    projectService.move(req.user, req.params.id, req.body ?? {});
+    sendHall(req, res);
+  });
+
   router.post('/:id/reports', requireUser, limiters.report, parseBody, (req, res) => {
     moderationService.reportProject(req.user, req.params.id, req.body ?? {});
     sendHall(req, res);
