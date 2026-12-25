@@ -18,6 +18,13 @@ export function createProjectRepository(db) {
   const selectByUrl = db.prepare('SELECT id FROM projects WHERE url = ?');
   const selectSlots = db.prepare('SELECT slot FROM projects WHERE room = ? ORDER BY slot');
   const updatePlace = db.prepare('UPDATE projects SET room = ?, slot = ? WHERE id = ?');
+  // When two are level, the one that got there first wins.
+  const selectMostLiked = db.prepare(`
+    SELECT projects.id FROM likes JOIN projects ON projects.id = likes.project_id
+    WHERE likes.user_id <> projects.user_id
+      AND likes.created_at >= datetime('now', '-' || ? || ' days')
+    GROUP BY projects.id
+    ORDER BY COUNT(*) DESC, MAX(likes.created_at), projects.id LIMIT 1`);
   const insert = db.prepare(`
     INSERT INTO projects
       (user_id, room, slot, url, owner, repo, description, language, stars, note)
@@ -40,6 +47,8 @@ export function createProjectRepository(db) {
         isLiked: Boolean(row.isLiked),
       })),
     listByUser: (userId) => selectByUser.all(userId),
+    /** The id of the project that others liked most in the last days, or null if none was. */
+    findMostLikedId: (days) => selectMostLiked.get(days)?.id ?? null,
     findById: (id) => selectById.get(id) ?? null,
     existsByUrl: (url) => selectByUrl.get(url) !== undefined,
     /** The pedestals in use in a room, in order. */

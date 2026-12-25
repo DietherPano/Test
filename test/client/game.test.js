@@ -2,13 +2,20 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ROOMS } from '../../shared/rooms.js';
 import { DOORS } from '../../client/src/game/doors.js';
-import { centerOf, createLayout, slotTile, tileAt } from '../../client/src/game/layout.js';
+import {
+  SHOWCASE,
+  centerOf,
+  createLayout,
+  slotTile,
+  tileAt,
+} from '../../client/src/game/layout.js';
 import { EMOTE_SECONDS, createOtherVisitors } from '../../client/src/game/other-visitors.js';
 import { findPath } from '../../client/src/game/pathfinding.js';
 import { toMap, toMapDirection, toScreen } from '../../client/src/game/projection.js';
 import { createPlayer, followPath, walk } from '../../client/src/game/player.js';
+import { createRooms } from '../../client/src/game/rooms.js';
 
-const layout = createLayout(12, DOORS.main);
+const layout = createLayout(12, DOORS.main, SHOWCASE);
 
 test('every pedestal can be reached from the entrance', () => {
   for (let slot = 0; slot < layout.slots; slot++) {
@@ -156,4 +163,30 @@ test('people are only seen in their own room, and appear at once after changing'
   assert.equal(others.list('web')[0].x, 50);
   assert.equal(others.findNamedAt('main', 50, 20), null);
   assert.equal(others.findNamedAt('web', 50, 20).name, 'ada');
+});
+
+test('the project of the week can be reached, used and clicked', () => {
+  const front = { x: SHOWCASE.x, y: SHOWCASE.y + 1 };
+  const spot = { x: centerOf(front.x), y: centerOf(front.y) };
+  assert.ok(layout.isSolid(SHOWCASE));
+  assert.ok(findPath({ x: 10, y: 6 }, front, layout.isSolid).length > 0);
+  assert.ok(layout.isShowcaseNear(spot, 27));
+  assert.equal(layout.findSlotNear(spot, 27), null, 'no other pedestal is in reach');
+  const { x, y } = toScreen(centerOf(SHOWCASE.x), centerOf(SHOWCASE.y));
+  assert.ok(layout.isShowcaseAt(x, y - 20));
+  assert.equal(layout.findSlotAt(x, y - 20), null);
+
+  const otherRoom = createLayout(12, DOORS.web);
+  assert.equal(otherRoom.isShowcaseNear(spot, 27), false);
+  assert.equal(otherRoom.isShowcaseAt(x, y - 20), false);
+});
+
+test('the winner stands in the main hall, whichever room it is in', () => {
+  const rooms = createRooms();
+  const projects = [{ id: 5, room: 'web', slot: 0 }];
+  rooms.setHall({ rooms: { main: 12, web: 12 }, projects, projectOfTheWeekId: 5 });
+  assert.equal(rooms.get('main').projectOfTheWeek.id, 5);
+  assert.equal(rooms.get('main').projects.size, 0);
+  rooms.setHall({ rooms: { main: 12, web: 12 }, projects, projectOfTheWeekId: null });
+  assert.equal(rooms.get('main').projectOfTheWeek, null);
 });

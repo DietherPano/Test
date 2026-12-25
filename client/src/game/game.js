@@ -11,15 +11,15 @@ import { createRooms } from './rooms.js';
 
 const WALK_SPEED = 84; // pixels per second
 const REACH = 27;
-const START_ROW = 5;
+const START_ROW = 7; // clear of the plaque of the project of the week
 const MAX_FRAME_SECONDS = 0.05;
 
 /**
  * Runs the walkable hall. `onVisitSlot({ room, slot })` fires when the visitor uses a pedestal,
- * `onVisitPerson(login)` when they click someone who is signed in, and `onEnterRoom(room)` when
+ * `onVisitShowcase()` when they look at the project of the week, `onVisitPerson(login)` when they click someone who is signed in, and `onEnterRoom(room)` when
  * they arrive in another room.
  */
-export function createGame(canvas, { onVisitSlot, onVisitPerson, onEnterRoom }) {
+export function createGame(canvas, { onVisitSlot, onVisitShowcase, onVisitPerson, onEnterRoom }) {
   const listeners = new AbortController();
   const { signal } = listeners;
   // Spread arrivals over the carpet, so people do not appear on top of each other.
@@ -31,18 +31,20 @@ export function createGame(canvas, { onVisitSlot, onVisitPerson, onEnterRoom }) 
   let roomId = DEFAULT_ROOM;
   let room = null; // the current one, once loaded
   let path = [];
-  let destinationSlot = null;
+  let onArrive = null; // what to do at the end of the path
   let isPaused = false;
 
   const findNearbySlot = () => room?.layout.findSlotNear(player, REACH) ?? null;
 
+  const isAtShowcase = () => room?.layout.isShowcaseNear(player, REACH) ?? false;
+
   function stopWalking() {
     path = [];
-    destinationSlot = null;
+    onArrive = null;
   }
 
   function walkToTile(tile) {
-    destinationSlot = null;
+    onArrive = null;
     path = findPath(tileAt(player.x, player.y), tile, room.layout.isSolid).map(({ x, y }) => ({
       x: centerOf(x),
       y: centerOf(y),
@@ -65,7 +67,13 @@ export function createGame(canvas, { onVisitSlot, onVisitPerson, onEnterRoom }) 
     if (id !== roomId) enterRoom(id);
     const { x, y } = slotTile(slot);
     walkToTile({ x, y: y + 1 });
-    destinationSlot = slot;
+    onArrive = () => onVisitSlot({ room: id, slot });
+  }
+
+  function walkToShowcase() {
+    const { x, y } = room.layout.showcase;
+    walkToTile({ x, y: y + 1 });
+    onArrive = onVisitShowcase;
   }
 
   const input = createInput(canvas, {
@@ -75,6 +83,7 @@ export function createGame(canvas, { onVisitSlot, onVisitPerson, onEnterRoom }) 
     onUse() {
       const slot = findNearbySlot();
       if (slot !== null) onVisitSlot({ room: roomId, slot });
+      else if (isAtShowcase()) onVisitShowcase();
     },
     onPoint(canvasX, canvasY) {
       if (!room) return;
@@ -82,6 +91,10 @@ export function createGame(canvas, { onVisitSlot, onVisitPerson, onEnterRoom }) 
       const person = others.findNamedAt(roomId, x, y);
       if (person) {
         onVisitPerson(person.name);
+        return;
+      }
+      if (room.layout.isShowcaseAt(x, y)) {
+        walkToShowcase();
         return;
       }
       const slot = room.layout.findSlotAt(x, y);
@@ -125,11 +138,11 @@ export function createGame(canvas, { onVisitSlot, onVisitPerson, onEnterRoom }) 
       enterRoom(door.to);
       return;
     }
-    if (destinationSlot !== null && path.length === 0) {
-      const slot = destinationSlot;
-      destinationSlot = null;
+    if (onArrive && path.length === 0) {
+      const arrive = onArrive;
+      onArrive = null;
       player.direction = 'up-right';
-      onVisitSlot({ room: roomId, slot });
+      arrive();
     }
   }
 
@@ -140,10 +153,13 @@ export function createGame(canvas, { onVisitSlot, onVisitPerson, onEnterRoom }) 
     lastFrame = now;
     if (room) {
       update(seconds);
-      const activeSlot = isPaused ? null : findNearbySlot();
-      const { layout, projects } = room;
-      const people = others.list(roomId);
-      const scene = { roomId, layout, projects, player, others: people, activeSlot };
+      const scene = {
+        ...room,
+        player,
+        others: others.list(roomId),
+        activeSlot: isPaused ? null : findNearbySlot(),
+        isAtShowcase: !isPaused && isAtShowcase(),
+      };
       renderer.render(scene, now / 1000);
     }
     frame = requestAnimationFrame(tick);

@@ -26,6 +26,7 @@ const DIALOGS = {
     return (
       <ProjectDialog
         project={project}
+        isOfTheWeek={id === hall.projectOfTheWeekId}
         user={user}
         onToggleLike={store.toggleLike}
         onMove={store.moveProject}

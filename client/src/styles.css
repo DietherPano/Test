@@ -450,6 +450,14 @@ a {
   -webkit-line-clamp: 2;
 }
 
+.of-the-week {
+  color: var(--brass);
+  font-weight: 700;
+}
+.of-the-week + .meta {
+  margin-top: 0;
+}
+
 .comments {
   margin: 0 0 16px;
   padding: 0;

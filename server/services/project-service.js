@@ -4,6 +4,7 @@ import { HttpError } from '../lib/http-error.js';
 
 const SLOTS_PER_ROW = 4;
 const MIN_ROWS = 3;
+const DAYS_IN_WEEK = 7;
 const MAX_NOTE_LENGTH = 280;
 
 export function createProjectService({
@@ -63,6 +64,7 @@ export function createProjectService({
       /** How many pedestals each room has. */
       rooms: Object.fromEntries(Object.keys(ROOMS).map((room) => [room, countSlots(room)])),
       projects: projects.list(user?.id ?? null),
+      projectOfTheWeekId: projects.findMostLikedId(DAYS_IN_WEEK),
       newAchievements: user ? achievementService.listUnseenIds(user.id) : [],
     }),
 

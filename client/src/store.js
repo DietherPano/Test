@@ -7,6 +7,7 @@ export function createStore() {
     hall: {
       rooms: {},
       projects: [],
+      projectOfTheWeekId: null,
       newAchievements: [],
       reportedItemCount: 0,
       unreadNotificationCount: 0,

@@ -28,6 +28,10 @@ When you deploy, create a second OAuth App for the public address and set `BASE_
 
 The main hall has doors to the Web, Games, AI and Mobile rooms. People choose a room when they add a project, and can move it later from the project's window. Admins can move any project.
 
+## Project of the week
+
+The golden pedestal in the main hall shows the project that got the most likes from other people in the last seven days. It is worked out from the likes each time, so there is nothing to schedule. If two are level, the one that got there first wins.
+
 ## Notifications
 
 Owners are told when someone else likes or comments on their project. The **Notifications** button shows how many are new. Taking back a like or removing a comment also removes its notification.

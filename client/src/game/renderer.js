@@ -17,6 +17,7 @@ import { visitorSprites } from '../art/visitor.js';
 import { FLOOR, TILE, centerOf, slotTile } from './layout.js';
 import { createLighting } from './lighting.js';
 import { toScreen } from './projection.js';
+import { drawShowcase, drawShowcaseLight, drawShowcasePrompt } from './showcase.js';
 
 const INK = '#2a1b22';
 const PAPER = '#fbeecb';
@@ -108,7 +109,7 @@ export function createRenderer(canvas, { signal }) {
       drawText(ctx, '+', x - 1, y - PEDESTAL_HEIGHT - 2, '#d5ded6');
       return;
     }
-    const bob = reducedMotion.matches ? 0 : Math.round(Math.sin(time * 2 + slot) * 1.2);
+    const bob = Math.round(Math.sin(time * 2 + slot) * 1.2);
     ctx.fillStyle = 'rgb(60 40 40 / .35)';
     fillEllipse(ctx, x, y - PEDESTAL_HEIGHT, 6, 3);
     ctx.drawImage(trophyFor(project), x - 7, y - PEDESTAL_HEIGHT - 14 + bob);
@@ -159,7 +160,7 @@ export function createRenderer(canvas, { signal }) {
   }
 
   /** Draws things from far to near, so you can walk behind them. */
-  function drawStanding({ layout, projects, player, others }, time) {
+  function drawStanding({ layout, projects, projectOfTheWeek, player, others }, time) {
     const things = [...others, player].map((person) => ({
       depth: person.x + person.y,
       draw: () => drawPerson(person),
@@ -168,6 +169,10 @@ export function createRenderer(canvas, { signal }) {
     for (let slot = 0; slot < layout.slots; slot++) {
       const draw = () => drawPedestal(slot, projects.get(slot), time);
       things.push({ depth: depthOf(slotTile(slot)), draw });
+    }
+    if (layout.showcase) {
+      const draw = () => drawShowcase(ctx, projectOfTheWeek, time);
+      things.push({ depth: depthOf(layout.showcase), draw });
     }
     for (const prop of layout.props) {
       things.push({ depth: depthOf(prop), draw: () => drawProp(prop, player) });
@@ -188,8 +193,9 @@ export function createRenderer(canvas, { signal }) {
     /** Converts a position on the canvas to a position in the whole picture. */
     toScene: (x, y) => ({ x: x + camera.x, y: y + camera.y }),
 
-    render(scene, time) {
-      const { roomId, layout, projects, player, others, activeSlot } = scene;
+    render(scene, now) {
+      const time = reducedMotion.matches ? 0 : now;
+      const { id: roomId, layout, projects, player, others, activeSlot } = scene;
       if (!pictures.has(layout)) pictures.set(layout, paintLayout(layout, roomId));
       const room = pictures.get(layout);
       const target = toScreen(player.x, player.y);
@@ -205,9 +211,11 @@ export function createRenderer(canvas, { signal }) {
       drawStanding(scene, time);
       projects.forEach((project, slot) => drawPlaque(slot, project));
       lighting.draw(ctx, camera, scene);
+      if (layout.showcase) drawShowcaseLight(ctx, scene.projectOfTheWeek, time);
       layout.doors.forEach(drawDoorName);
       for (const person of others) drawOverhead(person, person.name ?? 'Guest');
       drawOverhead(player, null);
+      if (scene.isAtShowcase) drawShowcasePrompt(ctx);
       if (activeSlot !== null) drawPrompt(activeSlot, projects.has(activeSlot));
     },
   };

@@ -37,6 +37,7 @@ function MoveProject({ project, onMove }) {
 /** `children` go below the project, inside the same window. */
 export function ProjectDialog({
   project,
+  isOfTheWeek,
   user,
   onToggleLike,
   onMove,
@@ -71,6 +72,7 @@ export function ProjectDialog({
 
   return (
     <Dialog title={projectName(project)} onClose={onClose}>
+      {isOfTheWeek && <p className="of-the-week">Project of the week</p>}
       <p className="meta">{describe(project)}</p>
       {project.description && <p>{project.description}</p>}
       {project.note && <blockquote>{project.note}</blockquote>}

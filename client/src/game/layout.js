@@ -8,6 +8,8 @@ export const WALL_ROWS = 3;
 export const CARPET_COLUMN = 10;
 /** The far corner of the floor, in map pixels. */
 export const FLOOR = { x: TILE, y: WALL_ROWS * TILE };
+/** Where the project of the week stands in the main hall, under the big sign. */
+export const SHOWCASE = { x: CARPET_COLUMN, y: WALL_ROWS };
 const SLOT_COLUMNS = [3, 7, 13, 17];
 const PROP_COLUMNS = [5, 15];
 const FIRST_SLOT_ROW = 7;
@@ -53,7 +55,14 @@ function placeDoor(door) {
   };
 }
 
-export function createLayout(slots, roomDoors = []) {
+/** Whether a pedestal on this tile is drawn at this spot on screen, with its trophy and plaque. */
+function isDrawnAt(tile, screenX, screenY) {
+  const { x, y } = toScreen(centerOf(tile.x), centerOf(tile.y));
+  return Math.abs(screenX - x) < 16 && screenY > y - 44 && screenY < y + 22;
+}
+
+/** `showcase` is the tile of an extra pedestal that nobody can claim, or null. */
+export function createLayout(slots, roomDoors = [], showcase = null) {
   const doors = roomDoors.map(placeDoor);
   const slotRows = slots / SLOT_COLUMNS.length;
   const rows = FIRST_SLOT_ROW + slotRows * SLOT_ROW_GAP;
@@ -65,7 +74,9 @@ export function createLayout(slots, roomDoors = []) {
       type: row % 2 ? 'plant' : 'pillar',
     })),
   ).flat();
-  const occupied = new Set([...slotTiles, ...props].map(({ x, y }) => `${x},${y}`));
+  const occupied = new Set(
+    [...slotTiles, ...props, showcase ?? []].flat().map(({ x, y }) => `${x},${y}`),
+  );
 
   /** The door whose opening covers this tile, or null. */
   const findDoorOn = ({ x, y }) =>
@@ -97,12 +108,15 @@ export function createLayout(slots, roomDoors = []) {
 
   /** The pedestal drawn at this spot on screen, counting its trophy and plaque, or null. */
   function findSlotAt(screenX, screenY) {
-    const slot = slotTiles.findIndex((tile) => {
-      const { x, y } = toScreen(centerOf(tile.x), centerOf(tile.y));
-      return Math.abs(screenX - x) < 16 && screenY > y - 44 && screenY < y + 22;
-    });
+    const slot = slotTiles.findIndex((tile) => isDrawnAt(tile, screenX, screenY));
     return slot === -1 ? null : slot;
   }
+
+  const isShowcaseAt = (screenX, screenY) =>
+    showcase !== null && isDrawnAt(showcase, screenX, screenY);
+
+  const isShowcaseNear = ({ x, y }, reach) =>
+    showcase !== null && Math.hypot(centerOf(showcase.x) - x, centerOf(showcase.y) - y) < reach;
 
   /** The door drawn at this spot on screen, or null. */
   function findDoorAt(screenX, screenY) {
@@ -115,6 +129,7 @@ export function createLayout(slots, roomDoors = []) {
 
   return {
     slots,
+    showcase,
     doors,
     rows,
     props,
@@ -124,6 +139,8 @@ export function createLayout(slots, roomDoors = []) {
     isBlocked,
     findSlotNear,
     findSlotAt,
+    isShowcaseAt,
+    isShowcaseNear,
     findDoorAt,
     findDoorOn,
   };

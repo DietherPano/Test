@@ -3,6 +3,7 @@ import { drawBox, drawSprite } from './canvas.js';
 const MARBLE = { top: '#f3e9d3', left: '#cfc3ac', right: '#968b82' };
 const STONE = { top: '#8c9a96', left: '#687675', right: '#48565a' };
 const BRASS = { top: '#f2c56d', left: '#d79b45', right: '#9a652b' };
+const GOLD = { top: '#ffe08a', left: '#e0a63f', right: '#a96f26' };
 
 /** How far above the floor things stand on a pedestal. */
 export const PEDESTAL_HEIGHT = 27;
@@ -17,6 +18,7 @@ const pedestal = (body, trim) =>
     drawBox(g, { x: 16, bottom: 21, radius: 14, height: 4, ...body });
   });
 export const PEDESTAL = pedestal(MARBLE, BRASS);
+export const PEDESTAL_GOLD = pedestal(GOLD, MARBLE);
 export const PEDESTAL_EMPTY = pedestal(STONE, STONE);
 
 export const PILLAR = drawSprite(28, 90, (rect, g) => {

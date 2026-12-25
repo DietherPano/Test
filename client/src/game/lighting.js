@@ -35,6 +35,9 @@ export function createLighting() {
       for (const column of WALL_LAMP_COLUMNS) {
         cutLight(column * TILE, WALL_ROWS * TILE, 80, LAMP_HEIGHT);
       }
+      if (layout.showcase) {
+        cutLight(centerOf(layout.showcase.x), centerOf(layout.showcase.y), 72, 14);
+      }
       for (const { step } of layout.doors) cutLight(step.x, step.y, 56, 20);
       for (const slot of projects.keys()) {
         const tile = slotTile(slot);

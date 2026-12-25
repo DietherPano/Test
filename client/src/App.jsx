@@ -23,23 +23,31 @@ export function App({ store, initialMessage, initialDialog }) {
   const { visitorCount, sendEmote } = useLiveVisitors(game, session);
   useDialogAddress(dialog);
 
+  const openProject = useCallback(
+    (id) => {
+      setDialog({ type: 'project', id });
+      // Only counts toward an achievement, so a failure is not worth interrupting for.
+      if (store.getState().session.user) store.visitProject(id).catch(() => {});
+    },
+    [store],
+  );
+  const visitShowcase = useCallback(() => {
+    const { projectOfTheWeekId } = store.getState().hall;
+    if (projectOfTheWeekId !== null) openProject(projectOfTheWeekId);
+    else setMessage('No project of the week yet. The most liked one in seven days wins.');
+  }, [store, openProject]);
+
   /** Opens a pedestal: its project, or the form to claim it. */
   const visitSlot = useCallback(
     (place) => {
       const { hall: latest, session: latestSession } = store.getState();
-      const isSignedIn = latestSession.user !== null;
       const project = latest.projects.find(
         (candidate) => candidate.room === place.room && candidate.slot === place.slot,
       );
-      if (!project) {
-        setDialog(isSignedIn ? { type: 'add', ...place } : { type: 'sign-in' });
-        return;
-      }
-      setDialog({ type: 'project', id: project.id });
-      // Only counts toward an achievement, so a failure is not worth interrupting for.
-      if (isSignedIn) store.visitProject(project.id).catch(() => {});
+      if (project) openProject(project.id);
+      else setDialog(latestSession.user ? { type: 'add', ...place } : { type: 'sign-in' });
     },
-    [store],
+    [store, openProject],
   );
   const visitPerson = useCallback((login) => setDialog({ type: 'profile', login }), []);
   const markAchievementSeen = useCallback(
@@ -70,6 +78,7 @@ export function App({ store, initialMessage, initialDialog }) {
       <HallCanvas
         onReady={setGame}
         onVisitSlot={visitSlot}
+        onVisitShowcase={visitShowcase}
         onVisitPerson={visitPerson}
         onEnterRoom={setRoom}
       />

@@ -93,6 +93,39 @@ test('one like per person, and only the owner can remove a project', async () =>
   assert.equal((await ada.send('DELETE', route)).status, 404);
 });
 
+test('the project of the week got the most likes from others in seven days', async () => {
+  await add(ada, 'github.com/ada/one', 0);
+  const { data } = await add(bob, 'github.com/bob/two', 1);
+  const [one, two] = data.projects.map(({ id }) => id);
+  const winner = async () => (await ada.send('GET', '/api/projects')).data.projectOfTheWeekId;
+  const like = (projectId, userId, daysAgo) =>
+    app.db
+      .prepare(
+        `INSERT INTO likes (project_id, user_id, created_at)
+         VALUES (?, ?, datetime('now', '-' || ? || ' days'))`,
+      )
+      .run(projectId, userId, daysAgo);
+  const fans = [1, 2, 3].map(
+    (fan) =>
+      app.db.prepare('INSERT INTO users (github_id, login) VALUES (?, ?)').run(100 + fan, 'fan')
+        .lastInsertRowid,
+  );
+
+  await ada.send('PUT', `/api/projects/${one}/like`);
+  assert.equal(await winner(), null, 'your own like does not count');
+  like(one, fans[0], 8);
+  like(one, fans[1], 9);
+  assert.equal(await winner(), null, 'old likes do not count');
+  like(two, fans[0], 2);
+  assert.equal(await winner(), two);
+  like(one, fans[2], 1);
+  assert.equal(await winner(), two, 'the first to get there wins a tie');
+  await bob.send('PUT', `/api/projects/${one}/like`);
+  assert.equal(await winner(), one);
+  await ada.send('DELETE', `/api/projects/${one}`);
+  assert.equal(await winner(), two, 'the next one takes over');
+});
+
 test('blocks changes sent from other websites', async () => {
   const headers = { Origin: 'https://evil.example' };
   const body = { url: 'github.com/ada/engine', slot: 0 };
