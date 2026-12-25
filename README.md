@@ -1,1 +1,75 @@
-# Test
+# Hall of Achievements
+
+A walkable pixel-art museum where people put their GitHub projects on display and like each other's work.
+
+    npm install
+    npm run dev      # http://localhost:4000, reloads as you edit
+
+Needs Node 24 or newer. Anyone can look around and see who else is there. Adding projects and liking them needs GitHub sign-in.
+
+## Set up GitHub sign-in
+
+1. Go to <https://github.com/settings/developers>, then **OAuth Apps > New OAuth App**.
+2. Set the homepage URL to `http://localhost:4000` and the callback URL to `http://localhost:4000/auth/github/callback`.
+3. Copy `.env.example` to `.env` and paste in the client ID and a new client secret.
+4. Restart the server.
+
+For production, run `npm run build` and then `npm start`.
+
+When you deploy, create a second OAuth App for the public address and set `BASE_URL` to it. Use `https`, which also makes the session cookies HTTPS-only.
+
+## Structure
+
+    client/                 Browser: React for the interface, a canvas for the hall
+      src/App.jsx           Puts the page together
+      src/components/       What you see: toolbar, dialogs, emote bar
+      src/hooks/            State and side effects used by components
+      src/store.js          The page's one copy of server data
+      src/api.js            All HTTP calls
+      src/live/             The WebSocket connection
+      src/game/             Movement, layout, input, other visitors and drawing. No React
+      src/art/              Pixel art and the bitmap font, drawn in code
+    server/                 Node, Express and SQLite
+      index.js, dev.js      Entry points for production and development
+      create-server.js      Wires everything together
+      routes/               HTTP only: reads the request, sends the response
+      services/             The rules: who may do what, and what counts as valid
+      repositories/         All SQL, one file per main table
+      live/                 Who is in the hall right now. Kept in memory
+      clients/              Calls to other systems (GitHub)
+      middleware/           Sessions, security checks, error responses
+      database/migrations/  Database changes, applied in order at startup
+      lib/                  Small helpers
+    shared/                 Rules both sides need: character options, live messages
+    test/                   Mirrors the above; helpers/ has a stand-in GitHub
+
+## Conventions
+
+- **One direction.** Routes call services, and services call repositories. Never skip a layer or call back up.
+- **Pass dependencies in.** Files export `createSomething({ ... })` functions. Only `start.js` reads the environment, through `config.js`.
+- **React stays out of the game.** Components call methods on the game object, and the game reports back through callbacks.
+- **Errors.** Throw `HttpError` for anything the visitor should read. Everything else is logged and shown as a generic message.
+- **Database changes.** Add a numbered file to `migrations/`. Never edit one that has already run anywhere.
+- **Names.** Files are `kebab-case`, except components (`Dialog.jsx`) and hooks (`useLook.js`); functions are verbs, and booleans start with `is` or `has`.
+- **Before committing,** run `npm run format`, `npm run lint` and `npm test`. Lint also limits file length, nesting and complexity.
+
+## API
+
+| Route                                   | Does                                       | Needs sign-in |
+| --------------------------------------- | ------------------------------------------ | ------------- |
+| `GET /api/session`                      | Who is signed in                           |               |
+| `GET /auth/github`                      | Starts sign-in                             |               |
+| `POST /auth/sign-out`                   | Signs out                                  |               |
+| `GET /api/projects`                     | Lists projects and the number of pedestals |               |
+| `POST /api/projects`                    | Adds one: `{ url, slot, note }`            | Yes           |
+| `DELETE /api/projects/:id`              | Removes your own project                   | Yes           |
+| `PUT` / `DELETE /api/projects/:id/like` | Likes / unlikes                            | Yes           |
+
+`/live` is a WebSocket. Its messages are described in `shared/live-protocol.js`.
+
+## Known limits
+
+- Live visitors are kept in memory, so the site must run as a single server process.
+- Characters are saved in the browser, not in the account.
+- You can add repositories from your own account, but not ones owned by an organization.
+- There is no rate limiting or moderation yet. Add both before opening this to the public internet.

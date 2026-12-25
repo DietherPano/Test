@@ -1,0 +1,73 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import express from 'express';
+
+export const CREDENTIALS = { clientId: 'test-client', clientSecret: 'test-secret' };
+
+const USERS = { ada: 1, bob: 2 };
+
+/** A stand-in for GitHub's sign-in and API. Approves every sign-in as `currentLogin`. */
+export async function startFakeGitHub() {
+  const grants = new Map();
+  const tokens = new Map();
+  const fake = { currentLogin: 'ada' };
+  const app = express();
+
+  app.get('/login/oauth/authorize', (req, res) => {
+    const { redirect_uri: redirectUri, state, code_challenge: challenge } = req.query;
+    const code = randomUUID();
+    grants.set(code, { login: fake.currentLogin, challenge, redirectUri });
+    res.redirect(`${redirectUri}?${new URLSearchParams({ code, state })}`);
+  });
+
+  app.post('/login/oauth/access_token', express.json(), (req, res) => {
+    const grant = grants.get(req.body.code);
+    grants.delete(req.body.code);
+    const challenge = createHash('sha256').update(req.body.code_verifier).digest('base64url');
+    const isValid =
+      grant?.challenge === challenge &&
+      grant.redirectUri === req.body.redirect_uri &&
+      req.body.client_id === CREDENTIALS.clientId &&
+      req.body.client_secret === CREDENTIALS.clientSecret;
+    if (!isValid) {
+      res.json({ error: 'bad_verification_code' });
+      return;
+    }
+    const token = randomUUID();
+    tokens.set(token, grant.login);
+    res.json({ access_token: token });
+  });
+
+  app.get('/user', (req, res) => {
+    const login = tokens.get(req.headers.authorization?.replace('Bearer ', ''));
+    if (login) res.json({ id: USERS[login], login });
+    else res.status(401).json({});
+  });
+
+  app.get('/users/:login', (req, res) => {
+    const login = req.params.login.toLowerCase();
+    if (USERS[login]) res.json({ id: USERS[login], login, bio: 'Hello' });
+    else res.status(404).json({});
+  });
+
+  app.get('/repos/:owner/:repo', (req, res) => {
+    const login = req.params.owner.toLowerCase();
+    if (!USERS[login] || req.params.repo === 'missing') {
+      res.status(404).json({});
+      return;
+    }
+    res.json({
+      owner: { id: USERS[login], login },
+      name: req.params.repo,
+      description: `About ${req.params.repo}`,
+      language: 'JavaScript',
+      stargazers_count: 7,
+    });
+  });
+
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  fake.url = `http://127.0.0.1:${server.address().port}`;
+  fake.stop = () => server.close();
+  return fake;
+}
