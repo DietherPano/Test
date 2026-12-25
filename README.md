@@ -40,6 +40,7 @@ Limits on how often people can do things are in `server/middleware/rate-limits.j
       src/hooks/            State and side effects used by components
       src/store.js          The page's one copy of server data
       src/api.js            All HTTP calls
+      src/directory.js      How the directory searches, filters and sorts
       src/live/             The WebSocket connection
       src/game/             The isometric view (projection.js), movement, layout, input, other visitors and drawing. No React
       src/art/              Pixel art and the bitmap font, drawn in code

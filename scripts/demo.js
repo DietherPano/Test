@@ -22,6 +22,14 @@ const PROJECTS = {
     ['cipher', 'Secret messages for friends.'],
   ],
 };
+const LANGUAGES = {
+  engine: 'Rust',
+  notes: 'TypeScript',
+  compiler: 'Rust',
+  robot: 'Python',
+  weather: 'Python',
+  cipher: 'Go',
+};
 const COMMENTS = [
   ['ada', 'robot', 'The walking animation is great. How long did it take?'],
   ['bob', 'robot', 'Two weekends, and one broken table.'],
@@ -44,6 +52,10 @@ async function addSampleData(app) {
       slot++;
     }
   }
+
+  // The stand-in GitHub calls everything JavaScript.
+  const setLanguage = app.db.prepare('UPDATE projects SET language = ? WHERE id = ?');
+  for (const [repo, language] of Object.entries(LANGUAGES)) setLanguage.run(language, ids[repo]);
 
   for (const [login, repo, body] of COMMENTS) {
     await visitors[login].send('POST', `/api/projects/${ids[repo]}/comments`, { body: { body } });

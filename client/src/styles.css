@@ -190,6 +190,7 @@ label {
   font-size: 14px;
 }
 input,
+select,
 textarea {
   display: block;
   width: 100%;
@@ -389,6 +390,26 @@ a {
   align-items: center;
   justify-content: space-between;
   margin-top: 8px;
+}
+
+.directory-filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 12px;
+}
+.directory-filters label:first-child {
+  grid-column: 1 / -1;
+}
+/* A fixed height, so the window does not jump while someone types. */
+.directory-results {
+  height: min(320px, 40dvh);
+  overflow: auto;
+}
+.directory-results .project-list {
+  margin: 0;
+}
+.project-list .language {
+  display: block;
 }
 
 .comments {

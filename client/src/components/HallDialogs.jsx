@@ -1,5 +1,6 @@
-import { useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { api } from '../api.js';
+import { DEFAULT_FILTERS } from '../directory.js';
 import { projectName } from '../projects.js';
 import { AddProjectDialog } from './AddProjectDialog.jsx';
 import { CharacterDialog } from './CharacterDialog.jsx';
@@ -82,8 +83,14 @@ const DIALOGS = {
       onClose={onClose}
     />
   ),
-  directory: (_dialog, { hall, closeAndWalkTo, onClose }) => (
-    <DirectoryDialog projects={hall.projects} onPick={closeAndWalkTo} onClose={onClose} />
+  directory: (_dialog, { hall, filters, onChangeFilters, closeAndWalkTo, onClose }) => (
+    <DirectoryDialog
+      projects={hall.projects}
+      filters={filters}
+      onChangeFilters={onChangeFilters}
+      onPick={closeAndWalkTo}
+      onClose={onClose}
+    />
   ),
   character: (_dialog, { look, onChangeLook, onClose }) => (
     <CharacterDialog look={look} onChange={onChangeLook} onClose={onClose} />
@@ -97,6 +104,8 @@ const DIALOGS = {
 /** Shows whichever dialog is open. */
 export function HallDialogs({ dialog, onWalkToSlot, ...props }) {
   const { hall, session } = useSyncExternalStore(props.store.subscribe, props.store.getState);
+  // Kept here so the directory remembers them after a visit to one of its results.
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
   if (!dialog) return null;
 
   function closeAndWalkTo(slot) {
@@ -105,5 +114,13 @@ export function HallDialogs({ dialog, onWalkToSlot, ...props }) {
   }
 
   const { user, signInUrl } = session;
-  return DIALOGS[dialog.type](dialog, { ...props, hall, user, signInUrl, closeAndWalkTo });
+  return DIALOGS[dialog.type](dialog, {
+    ...props,
+    hall,
+    user,
+    signInUrl,
+    filters,
+    onChangeFilters: setFilters,
+    closeAndWalkTo,
+  });
 }
