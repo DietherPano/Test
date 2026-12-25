@@ -18,6 +18,8 @@ const SCONCE_GAP = 4;
 // Leaves room for the project of the week and its plaques.
 const FIRST_SLOT_ROW = 9;
 const SLOT_ROW_GAP = 4;
+// Where people arrive: clear of the plaques of the project of the week and of the first pillar.
+const ARRIVAL = { row: 7, columns: [8, 9, 10] };
 // The corners of the visitor's feet, relative to their position.
 const FEET = [
   [-4, -3],
@@ -29,6 +31,13 @@ const FEET = [
 /** The pixel at the middle of a tile. */
 export const centerOf = (tile) => tile * TILE + TILE / 2;
 export const tileAt = (x, y) => ({ x: Math.floor(x / TILE), y: Math.floor(y / TILE) });
+
+/** A position to arrive at, at random so that people do not appear on top of each other. */
+export function pickArrival() {
+  const { row, columns } = ARRIVAL;
+  const column = columns[Math.floor(Math.random() * columns.length)];
+  return { x: centerOf(column), y: centerOf(row) };
+}
 
 export function slotTile(slot) {
   return {

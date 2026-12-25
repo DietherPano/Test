@@ -1,6 +1,7 @@
 import { Dialog } from './Dialog.jsx';
 
-export function SignInDialog({ signInUrl, onClose }) {
+/** `returnTo` is the page to come back to. */
+export function SignInDialog({ signInUrl, returnTo = '/', onClose }) {
   return (
     <Dialog title="Sign in to take part" onClose={onClose}>
       <p>
@@ -9,7 +10,10 @@ export function SignInDialog({ signInUrl, onClose }) {
       </p>
       {signInUrl ? (
         <div className="actions">
-          <a className="button primary" href={signInUrl}>
+          <a
+            className="button primary"
+            href={`${signInUrl}?return=${encodeURIComponent(returnTo)}`}
+          >
             Continue with GitHub
           </a>
         </div>

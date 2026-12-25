@@ -5,6 +5,15 @@ import express from 'express';
 export const CREDENTIALS = { clientId: 'test-client', clientSecret: 'test-secret' };
 
 const USERS = { ada: 1, bob: 2, eve: 3 };
+const REPOSITORIES = [
+  'engine',
+  'website',
+  'notes',
+  'garden-planner',
+  'compiler',
+  'dotfiles',
+  'recipes',
+];
 
 function renderAccountPage(query) {
   const links = Object.keys(USERS).map((login) => {
@@ -70,6 +79,21 @@ export async function startFakeGitHub() {
     const login = req.params.login.toLowerCase();
     if (USERS[login]) res.json({ id: USERS[login], login, bio: 'Hello' });
     else res.status(404).json({});
+  });
+
+  app.get('/users/:login/repos', (req, res) => {
+    const login = req.params.login.toLowerCase();
+    const names = fake.repositories ?? REPOSITORIES;
+    const start = (req.query.page - 1) * req.query.per_page;
+    res.json(
+      names.slice(start, start + Number(req.query.per_page)).map((name) => ({
+        owner: { id: fake.repositoryOwnerId ?? USERS[login], login },
+        name,
+        description: `About ${name}`,
+        language: 'JavaScript',
+        fork: name === 'dotfiles',
+      })),
+    );
   });
 
   app.get('/repos/:owner/:repo', (req, res) => {

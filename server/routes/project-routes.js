@@ -14,6 +14,11 @@ export function createProjectRoutes({
 
   router.get('/', sendHall);
 
+  router.get('/choices', requireUser, limiters.listChoices, async (req, res) => {
+    const choices = await projectService.listChoices(req.user);
+    res.set('Cache-Control', 'no-store').json({ choices });
+  });
+
   router.post('/', requireUser, limiters.addProject, parseBody, async (req, res) => {
     await projectService.add(req.user, req.body ?? {});
     sendHall(req, res);
@@ -26,6 +31,16 @@ export function createProjectRoutes({
 
   router.put('/:id/room', requireUser, parseBody, (req, res) => {
     projectService.move(req.user, req.params.id, req.body ?? {});
+    sendHall(req, res);
+  });
+
+  router.put('/:id/note', requireUser, parseBody, (req, res) => {
+    projectService.editNote(req.user, req.params.id, req.body ?? {});
+    sendHall(req, res);
+  });
+
+  router.put('/:id/details', requireUser, limiters.refreshDetails, async (req, res) => {
+    await projectService.refreshDetails(req.user, req.params.id);
     sendHall(req, res);
   });
 
@@ -49,12 +64,12 @@ export function createProjectRoutes({
     sendHall(req, res);
   });
 
-  router.put('/:id/like', requireUser, (req, res) => {
+  router.put('/:id/like', requireUser, limiters.like, (req, res) => {
     projectService.like(req.user, req.params.id);
     sendHall(req, res);
   });
 
-  router.delete('/:id/like', requireUser, (req, res) => {
+  router.delete('/:id/like', requireUser, limiters.like, (req, res) => {
     projectService.unlike(req.user, req.params.id);
     sendHall(req, res);
   });

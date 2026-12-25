@@ -5,29 +5,32 @@ const STONE = { top: '#8c9a96', left: '#687675', right: '#48565a' };
 const BRASS = { top: '#f2c56d', left: '#d79b45', right: '#9a652b' };
 const GOLD = { top: '#ffe08a', left: '#e0a63f', right: '#a96f26' };
 
-/** How far above the floor things stand on a pedestal. */
+/** How far above the floor the top of each is. */
 export const PEDESTAL_HEIGHT = 27;
-/** The front of a pedestal, where its number goes, measured from the sprite's top left. */
-export const PEDESTAL_FACE = { x: 5, y: 24, width: 11 };
+export const PLINTH_HEIGHT = 17;
 
-const pedestal = (body, trim) =>
-  drawSprite(32, 44, (rect, g) => {
-    drawBox(g, { x: 16, bottom: 44, radius: 15, height: 4, ...body });
-    drawBox(g, { x: 16, bottom: 38, radius: 11, height: 17, ...body });
+/** `shaft` is the height of its middle part. */
+const pedestal = (body, trim, shaft) =>
+  drawSprite(32, 27 + shaft, (rect, g) => {
+    const bottom = 27 + shaft;
+    drawBox(g, { x: 16, bottom, radius: 15, height: 4, ...body });
+    drawBox(g, { x: 16, bottom: bottom - 6, radius: 11, height: shaft, ...body });
     drawBox(g, { x: 16, bottom: 23, radius: 14, height: 2, ...trim });
     drawBox(g, { x: 16, bottom: 21, radius: 14, height: 4, ...body });
     // The edge that faces the viewer catches the light.
     for (const [y, height] of [
       [17, 4],
-      [23, 14],
-      [40, 3],
+      [23, shaft - 3],
+      [bottom - 4, 3],
     ]) {
       rect(body.top, 15, y, 1, height);
     }
   });
-export const PEDESTAL = pedestal(MARBLE, BRASS);
-export const PEDESTAL_GOLD = pedestal(GOLD, MARBLE);
-export const PEDESTAL_EMPTY = pedestal(STONE, STONE);
+// Projects stand on a low plinth, so that their picture does not hide the stand behind.
+export const PLINTH = pedestal(MARBLE, BRASS, 7);
+export const PLINTH_GOLD = pedestal(GOLD, MARBLE, 7);
+export const PEDESTAL_GOLD = pedestal(GOLD, MARBLE, 17);
+export const PEDESTAL_EMPTY = pedestal(STONE, STONE, 17);
 
 export const PILLAR = drawSprite(28, 90, (rect, g) => {
   drawBox(g, { x: 14, bottom: 90, radius: 13, height: 5, ...MARBLE });

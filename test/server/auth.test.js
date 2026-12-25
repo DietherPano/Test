@@ -72,3 +72,20 @@ test('offers no sign-in link until GitHub is set up', async () => {
     bare.stop();
   }
 });
+
+test('returns to the page someone signed in from, but never to another website', async () => {
+  const signInFrom = async (page) => {
+    const path = `/auth/github?return=${encodeURIComponent(page)}`;
+    return (await createVisitor(app.url).signIn(path)).location;
+  };
+  assert.equal(await signInFrom('/projects/7'), '/projects/7');
+  assert.equal(await signInFrom('/add'), '/add');
+  for (const page of ['https://evil.example', '//evil.example', '/projects/7/../..', '/\\evil']) {
+    assert.equal(await signInFrom(page), '/', page);
+  }
+
+  const visitor = createVisitor(app.url);
+  await visitor.send('GET', '/auth/github?return=/projects/7');
+  const cancelled = await visitor.send('GET', '/auth/github/callback?error=access_denied');
+  assert.equal(cancelled.location, '/projects/7?sign-in=failed');
+});

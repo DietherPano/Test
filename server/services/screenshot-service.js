@@ -1,5 +1,4 @@
-import { createHash } from 'node:crypto';
-import { MAX_SCREENSHOT_SIDE } from '../../shared/screenshots.js';
+import { MAX_SCREENSHOTS, MAX_SCREENSHOT_SIDE } from '../../shared/screenshots.js';
 import { HttpError } from '../lib/http-error.js';
 import { readJpegSize } from '../lib/jpeg.js';
 
@@ -25,32 +24,45 @@ export function createScreenshotService({ screenshots, projects, projectReports 
   }
 
   return {
-    /** A project's `{ version, image }`. The version changes with the picture. */
-    get(projectId) {
-      const screenshot = screenshots.find(projectId);
-      if (!screenshot) throw new HttpError(404, 'That project has no screenshot.');
-      return screenshot;
+    getImage(projectId, id) {
+      const image = screenshots.findImage(projectId, id);
+      if (!image) throw new HttpError(404, 'That picture is no longer here.');
+      return image;
     },
 
     /** Only for owners, so that admins cannot put pictures on someone else's project. */
-    save(user, projectId, image) {
+    add(user, projectId, image) {
       const project = getProject(projectId);
       if (project.userId !== user.id) {
-        throw new HttpError(403, 'You can only add a screenshot to your own project.');
+        throw new HttpError(403, 'You can only add pictures to your own project.');
       }
       validate(image);
-      const version = createHash('sha256').update(image).digest('hex').slice(0, 16);
-      screenshots.save({ projectId: project.id, version, image });
+      if (screenshots.count(project.id) >= MAX_SCREENSHOTS) {
+        throw new HttpError(409, `A project can have up to ${MAX_SCREENSHOTS} pictures.`);
+      }
+      screenshots.create(project.id, image);
       // People whose earlier report was dismissed have not judged this picture yet.
       projectReports.deleteDismissed(project.id);
     },
 
-    remove(user, projectId) {
+    /** Shows this picture first, in the gallery and at the project's stand. */
+    makeMain(user, projectId, id) {
+      const project = getProject(projectId);
+      if (project.userId !== user.id) {
+        throw new HttpError(403, 'You can only edit your own project.');
+      }
+      if (!screenshots.findImage(project.id, id)) {
+        throw new HttpError(404, 'That picture is no longer here.');
+      }
+      projects.saveCover(project.id, Number(id));
+    },
+
+    remove(user, projectId, id) {
       const project = getProject(projectId);
       if (project.userId !== user.id && !user.isAdmin) {
         throw new HttpError(403, 'You can only change your own project.');
       }
-      screenshots.delete(project.id);
+      screenshots.delete(project.id, id);
     },
   };
 }

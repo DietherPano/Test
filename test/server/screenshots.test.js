@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import { readJpegSize } from '../../server/lib/jpeg.js';
+import { MAX_SCREENSHOTS } from '../../shared/screenshots.js';
 import { createVisitor, startApp } from '../helpers/start-app.js';
 
 /** The start of a JPEG, which is all the server reads. `extra` makes pictures differ. */
@@ -47,7 +48,7 @@ beforeEach(async () => {
 afterEach(() => app.stop());
 
 const upload = (visitor, body = createJpeg(800, 600), type = 'image/jpeg') =>
-  visitor.send('PUT', `${project}/screenshot`, { body, headers: { 'Content-Type': type } });
+  visitor.send('POST', `${project}/screenshots`, { body, headers: { 'Content-Type': type } });
 
 test('reads the size of a JPEG, and nothing else', () => {
   assert.deepEqual(readJpegSize(createJpeg(1280, 720)), { width: 1280, height: 720 });
@@ -57,34 +58,44 @@ test('reads the size of a JPEG, and nothing else', () => {
   assert.equal(readJpegSize(createJpeg(10, 10).subarray(0, 12)), null, 'cut short');
 });
 
-test('owners add, replace and remove a screenshot that everyone can see', async () => {
-  const guest = createVisitor(app.url);
-  assert.equal((await guest.send('GET', `${project}/screenshot`)).status, 404);
-  const first = (await upload(bob)).data.projects[0].screenshotVersion;
-  assert.ok(first);
+const listIds = (response) => response.data.projects[0].screenshotIds;
 
-  const shown = await fetch(`${app.url}${project}/screenshot?v=${first}`);
+test('owners add and remove pictures that everyone can see', async () => {
+  const [first] = listIds(await upload(bob));
+  const ids = listIds(await upload(bob, createJpeg(800, 600, 1)));
+  assert.equal(ids[0], first);
+  assert.equal(ids.length, 2);
+
+  const shown = await fetch(`${app.url}${project}/screenshots/${ids[1]}`);
   assert.equal(shown.headers.get('content-type'), 'image/jpeg');
   assert.equal(shown.headers.get('x-content-type-options'), 'nosniff');
   assert.match(shown.headers.get('cache-control'), /immutable/);
-  assert.deepEqual(Buffer.from(await shown.arrayBuffer()), createJpeg(800, 600));
+  assert.deepEqual(Buffer.from(await shown.arrayBuffer()), createJpeg(800, 600, 1));
 
-  const second = (await upload(bob, createJpeg(800, 600, 1))).data.projects[0].screenshotVersion;
-  assert.notEqual(second, first);
-  const outdated = await guest.send('GET', `${project}/screenshot?v=${first}`);
-  assert.equal(outdated.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(listIds(await bob.send('DELETE', `${project}/screenshots/${ids[1]}`)), [first]);
+  const [, next] = listIds(await upload(bob));
+  assert.ok(next > ids[1], 'browsers keep pictures by ID, so none is used twice');
+  const guest = createVisitor(app.url);
+  assert.equal((await guest.send('GET', `${project}/screenshots/${ids[1]}`)).status, 404);
+});
 
-  const { data } = await bob.send('DELETE', `${project}/screenshot`);
-  assert.equal(data.projects[0].screenshotVersion, null);
+test('a project has a limited number of pictures, and they stay with it', async () => {
+  for (let i = 0; i < MAX_SCREENSHOTS; i++) assert.equal((await upload(bob)).status, 200);
+  assert.equal((await upload(bob)).status, 409);
+  const [id] = listIds(await bob.send('GET', '/api/projects'));
+  await eve.send('POST', '/api/projects', { body: { url: 'github.com/eve/site', slot: 1 } });
+  const other = project.replace(/\d+$/, (number) => Number(number) + 1);
+  await eve.send('DELETE', `${other}/screenshots/${id}`);
+  assert.equal(listIds(await bob.send('GET', '/api/projects')).length, MAX_SCREENSHOTS);
 });
 
 test('only the owner adds one, and the owner or an admin removes it', async () => {
   assert.equal((await upload(createVisitor(app.url))).status, 401);
   assert.equal((await upload(eve)).status, 403);
   assert.equal((await upload(ada)).status, 403, 'not even an admin');
-  await upload(bob);
-  assert.equal((await eve.send('DELETE', `${project}/screenshot`)).status, 403);
-  assert.equal((await ada.send('DELETE', `${project}/screenshot`)).status, 200);
+  const [id] = listIds(await upload(bob));
+  assert.equal((await eve.send('DELETE', `${project}/screenshots/${id}`)).status, 403);
+  assert.equal((await ada.send('DELETE', `${project}/screenshots/${id}`)).status, 200);
 });
 
 test('refuses anything that is not a reasonable JPEG', async () => {
@@ -100,7 +111,7 @@ test('refuses anything that is not a reasonable JPEG', async () => {
   for (const [body, type, expected] of cases) {
     assert.equal((await upload(bob, body, type)).status, expected);
   }
-  assert.equal((await bob.send('GET', '/api/projects')).data.projects[0].screenshotVersion, null);
+  assert.deepEqual(listIds(await bob.send('GET', '/api/projects')), []);
 });
 
 test('a new screenshot can be reported even after an earlier report was dismissed', async () => {
@@ -119,4 +130,14 @@ test('a screenshot goes away with its project', async () => {
   await upload(bob);
   await bob.send('DELETE', project);
   assert.equal(app.db.prepare('SELECT COUNT(*) AS count FROM screenshots').get().count, 0);
+});
+
+test('owners choose the main picture, and the rest keep their order', async () => {
+  for (let i = 0; i < 3; i++) await upload(bob, createJpeg(800, 600, i));
+  const [a, b, c] = listIds(await bob.send('GET', '/api/projects'));
+  const makeMain = (visitor, id) => visitor.send('PUT', `${project}/screenshots/${id}/main`);
+  assert.deepEqual(listIds(await makeMain(bob, c)), [c, a, b]);
+  assert.equal((await makeMain(ada, b)).status, 403, 'not even an admin');
+  assert.equal((await makeMain(bob, 999)).status, 404);
+  assert.deepEqual(listIds(await bob.send('DELETE', `${project}/screenshots/${c}`)), [a, b]);
 });

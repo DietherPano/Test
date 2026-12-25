@@ -5,6 +5,14 @@ export class ApiError extends Error {
   }
 }
 
+async function readAnswer(response) {
+  if (response.status === 204) return null;
+  // Something in between, such as a proxy, may answer with a page instead.
+  const data = await response.json().catch(() => null);
+  if (response.ok && data) return data;
+  throw new ApiError(data?.error ?? 'The hall is not answering properly.', response.status);
+}
+
 /** Sends a Blob as it is, and any other body as JSON. */
 async function request(method, route, body) {
   const isFile = body instanceof Blob;
@@ -18,10 +26,7 @@ async function request(method, route, body) {
   } catch {
     throw new ApiError('Cannot reach the hall. Check your connection and try again.', 0);
   }
-  if (response.status === 204) return null;
-  const data = await response.json();
-  if (!response.ok) throw new ApiError(data.error, response.status);
-  return data;
+  return readAnswer(response);
 }
 
 export const api = {
@@ -31,11 +36,18 @@ export const api = {
   getProfile: (login) => request('GET', `/api/people/${encodeURIComponent(login)}`),
   signOut: () => request('POST', '/auth/sign-out'),
   getHall: () => request('GET', '/api/projects'),
+  getProjectChoices: () => request('GET', '/api/projects/choices'),
   addProject: (project) => request('POST', '/api/projects', project),
   removeProject: (id) => request('DELETE', `/api/projects/${id}`),
   moveProject: (id, room) => request('PUT', `/api/projects/${id}/room`, { room }),
-  saveScreenshot: (id, image) => request('PUT', `/api/projects/${id}/screenshot`, image),
-  removeScreenshot: (id) => request('DELETE', `/api/projects/${id}/screenshot`),
+  editNote: (id, note) => request('PUT', `/api/projects/${id}/note`, { note }),
+  refreshDetails: (id) => request('PUT', `/api/projects/${id}/details`),
+  makeMainScreenshot: (projectId, id) =>
+    request('PUT', `/api/projects/${projectId}/screenshots/${id}/main`),
+  addScreenshot: (projectId, image) =>
+    request('POST', `/api/projects/${projectId}/screenshots`, image),
+  removeScreenshot: (projectId, id) =>
+    request('DELETE', `/api/projects/${projectId}/screenshots/${id}`),
   reportProject: (id, report) => request('POST', `/api/projects/${id}/reports`, report),
   getComments: (projectId, limit) =>
     request('GET', `/api/projects/${projectId}/comments?limit=${limit}`),

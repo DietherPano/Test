@@ -85,8 +85,13 @@ export function createStore() {
     visitProject: (id) => change(() => api.visitProject(id)),
     addProject: (project) => change(() => api.addProject(project)),
     moveProject: (id, room) => change(() => api.moveProject(id, room)),
-    saveScreenshot: (id, image) => change(() => api.saveScreenshot(id, image)),
-    removeScreenshot: (id) => change(() => api.removeScreenshot(id)),
+    editNote: (id, note) => change(() => api.editNote(id, note)),
+    refreshDetails: (id) => change(() => api.refreshDetails(id)),
+    makeMainScreenshot: (projectId, id) => change(() => api.makeMainScreenshot(projectId, id)),
+    async addScreenshots(projectId, images) {
+      for (const image of images) await change(() => api.addScreenshot(projectId, image));
+    },
+    removeScreenshot: (projectId, id) => change(() => api.removeScreenshot(projectId, id)),
     removeProject: (id) => change(() => api.removeProject(id)),
     toggleLike: ({ id, isLiked }) => change(() => (isLiked ? api.unlike(id) : api.like(id))),
   };

@@ -28,7 +28,8 @@ export function useModeration(store) {
     dismissProjectReports: (id) => decide(() => api.dismissProjectReports(id)),
     dismissCommentReports: (id) => decide(() => api.dismissCommentReports(id)),
     removeProject: (id) => decide(() => api.removeProject(id).then(api.getModeration)),
-    removeScreenshot: (id) => decide(() => api.removeScreenshot(id).then(api.getModeration)),
+    removeScreenshot: (projectId, id) =>
+      decide(() => api.removeScreenshot(projectId, id).then(api.getModeration)),
     removeComment: (id) => decide(() => api.removeComment(id).then(api.getModeration)),
     ban: (userId) => decide(() => api.ban(userId)),
     unban: (userId) => decide(() => api.unban(userId)),

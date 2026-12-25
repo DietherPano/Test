@@ -83,8 +83,8 @@ export function createVisitor(baseUrl) {
     };
   }
 
-  async function signIn() {
-    const start = await send('GET', '/auth/github');
+  async function signIn(startPath = '/auth/github') {
+    const start = await send('GET', startPath);
     const approval = await fetch(start.location, { redirect: 'manual' });
     return send('GET', approval.headers.get('location'));
   }

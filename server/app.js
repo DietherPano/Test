@@ -1,5 +1,7 @@
 import express from 'express';
+import { announceChanges } from './middleware/announce-changes.js';
 import { handleErrors, handleNotFound } from './middleware/errors.js';
+import { describePages } from './middleware/page-details.js';
 import { createRateLimiters } from './middleware/rate-limits.js';
 import { rejectCrossOriginWrites, setSecurityHeaders } from './middleware/security.js';
 import { loadSession } from './middleware/session.js';
@@ -14,7 +16,15 @@ import { createScreenshotRoutes } from './routes/screenshot-routes.js';
 import { createSessionRoutes } from './routes/session-routes.js';
 
 /** Builds the HTTP app. `serveClient` is the middleware that serves the browser code. */
-export function createApp({ services, github, baseUrl, serveClient, limits, trustedProxies }) {
+export function createApp({
+  services,
+  github,
+  baseUrl,
+  serveClient,
+  limits,
+  trustedProxies,
+  onHallChanged,
+}) {
   const { authService, profileService, achievementService, moderationService } = services;
   const sendHall = createHallSender(services);
   const limiters = createRateLimiters(limits);
@@ -29,7 +39,7 @@ export function createApp({ services, github, baseUrl, serveClient, limits, trus
     '/auth',
     createAuthRoutes({ authService, limiters, secureCookies: baseUrl.startsWith('https:') }),
   );
-  app.use('/api', limiters.api);
+  app.use('/api', limiters.api, announceChanges(onHallChanged));
   app.use(
     '/api/session',
     createSessionRoutes({ signInUrl, github, profileService, achievementService }),
@@ -41,6 +51,7 @@ export function createApp({ services, github, baseUrl, serveClient, limits, trus
   app.use('/api/people', createPeopleRoutes({ profileService }));
   app.use('/api/moderation', createModerationRoutes({ moderationService }));
   app.use('/api', handleNotFound);
+  app.use(describePages({ ...services, baseUrl }));
   app.use(serveClient);
   app.use(handleNotFound);
   app.use(handleErrors);

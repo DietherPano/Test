@@ -98,3 +98,23 @@ test('disconnects someone who floods the server', async () => {
 test('refuses connections from other websites', async () => {
   await assert.rejects(connect(null, 'https://evil.example'), /401/);
 });
+
+test('everyone hears about changes to the hall, but not about private ones', async () => {
+  const ada = createVisitor(app.url);
+  await ada.signIn();
+  const guest = await connect();
+  const isChange = ({ type }) => type === 'hall-changed';
+  let count = 0;
+  guest.socket.on('message', (data) => {
+    if (isChange(JSON.parse(data))) count++;
+  });
+  await ada.send('PUT', '/api/session/look', { body: LOOK });
+  await ada.send('POST', '/api/projects', { body: { url: 'not a link', slot: 0 } });
+  await new Promise((resolve) => {
+    setTimeout(resolve, 500);
+  });
+  assert.equal(count, 0);
+  await ada.send('POST', '/api/projects', { body: { url: 'github.com/ada/live', slot: 0 } });
+  await guest.waitFor(isChange);
+  guest.socket.close();
+});

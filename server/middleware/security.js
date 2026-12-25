@@ -6,7 +6,8 @@ const SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS'];
 export function setSecurityHeaders(_req, res, next) {
   res.set({
     'Content-Security-Policy':
-      "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'",
+      // Pictures that are about to be uploaded are shown from "blob:" addresses.
+      "default-src 'self'; img-src 'self' data: blob:; frame-ancestors 'none'; base-uri 'none'",
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'same-origin',
   });

@@ -3,6 +3,7 @@ const channels = (hex) => [1, 3, 5].map((start) => parseInt(hex.slice(start, sta
 
 /** Moves a "#rrggbb" color toward another. An amount of 0 keeps it, and 1 gives the other. */
 export function mix(from, to, amount) {
+  if (amount === 0) return from;
   const key = `${from}${to}${amount}`;
   if (!cache.has(key)) {
     const target = channels(to);

@@ -3,8 +3,11 @@ import { LIVE_PATH, UPDATE_INTERVAL_MS } from '../../../shared/live-protocol.js'
 const FIRST_RETRY_MS = 1000;
 const MAX_RETRY_MS = 30_000;
 
-/** Keeps a live connection open, reconnecting with growing pauses if it drops. */
-export function createLiveConnection({ getState, onUpdate, onDisconnect }) {
+/**
+ * Keeps a live connection open, reconnecting with growing pauses if it drops.
+ * `onHallChange` runs when anyone changed a project, a like or a comment.
+ */
+export function createLiveConnection({ getState, onUpdate, onHallChange, onDisconnect }) {
   const url = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${LIVE_PATH}`;
   let socket;
   let ownId;
@@ -29,6 +32,10 @@ export function createLiveConnection({ getState, onUpdate, onDisconnect }) {
   function handleMessage({ data }) {
     if (isClosed) return;
     const message = JSON.parse(data);
+    if (message.type === 'hall-changed') {
+      onHallChange();
+      return;
+    }
     if (message.type === 'welcome') {
       ownId = message.id;
       retryMs = FIRST_RETRY_MS;

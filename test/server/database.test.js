@@ -53,3 +53,30 @@ test('adding rooms keeps every project, like and comment', () => {
     rmSync(folder, { recursive: true });
   }
 });
+
+test('the gallery keeps the picture each project already had', () => {
+  const folder = mkdtempSync(path.join(tmpdir(), 'hall-'));
+  const file = path.join(folder, 'hall.db');
+  const migrations = path.join(import.meta.dirname, '../../server/database/migrations');
+  try {
+    const old = new DatabaseSync(file);
+    for (const name of readdirSync(migrations).sort().slice(0, 7)) {
+      old.exec(readFileSync(path.join(migrations, name), 'utf8'));
+    }
+    old.exec(`PRAGMA user_version = 7;
+      INSERT INTO users (id, github_id, login) VALUES (1, 1, 'ada');
+      INSERT INTO projects (id, user_id, room, slot, url, owner, note)
+        VALUES (7, 1, 'web', 0, 'https://github.com/ada', 'ada', '');
+      INSERT INTO screenshots (project_id, version, image) VALUES (7, 'v', x'ffd8');`);
+    old.close();
+
+    const db = openDatabase(file);
+    const { project_id: projectId, image } = db.prepare('SELECT * FROM screenshots').get();
+    assert.deepEqual([projectId, ...image], [7, 0xff, 0xd8]);
+    db.exec('DELETE FROM projects');
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM screenshots').get().count, 0);
+    db.close();
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
+});

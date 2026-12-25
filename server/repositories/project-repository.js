@@ -4,7 +4,8 @@ export function createProjectRepository(db) {
       users.login AS addedBy, users.id AS addedById,
       projects.user_id = :viewerId AS isMine,
       (SELECT COUNT(*) FROM likes WHERE project_id = projects.id) AS likes,
-      (SELECT version FROM screenshots WHERE project_id = projects.id) AS screenshotVersion,
+      (SELECT json_group_array(id ORDER BY id IS NOT projects.cover_id, id) FROM screenshots
+        WHERE project_id = projects.id) AS screenshotIds,
       (SELECT COUNT(*) FROM comments WHERE project_id = projects.id) AS commentCount,
       EXISTS (
         SELECT 1 FROM likes WHERE project_id = projects.id AND user_id = :viewerId
@@ -15,7 +16,9 @@ export function createProjectRepository(db) {
     SELECT id, room, slot, owner, repo,
       (SELECT COUNT(*) FROM likes WHERE project_id = projects.id) AS likes
     FROM projects WHERE user_id = ? ORDER BY likes DESC, slot`);
-  const selectById = db.prepare('SELECT id, user_id AS userId, room FROM projects WHERE id = ?');
+  const selectById = db.prepare(
+    'SELECT id, user_id AS userId, room, owner, repo, description, note FROM projects WHERE id = ?',
+  );
   const selectByUrl = db.prepare('SELECT id FROM projects WHERE url = ?');
   const selectSlots = db.prepare('SELECT slot FROM projects WHERE room = ? ORDER BY slot');
   const updatePlace = db.prepare('UPDATE projects SET room = ?, slot = ? WHERE id = ?');
@@ -31,6 +34,11 @@ export function createProjectRepository(db) {
       (user_id, room, slot, url, owner, repo, description, language, stars, note)
     VALUES
       (:userId, :room, :slot, :url, :owner, :repo, :description, :language, :stars, :note)`);
+  const updateNote = db.prepare('UPDATE projects SET note = ? WHERE id = ?');
+  const updateCover = db.prepare('UPDATE projects SET cover_id = ? WHERE id = ?');
+  const updateDetails = db.prepare(`
+    UPDATE projects SET description = :description, language = :language, stars = :stars
+    WHERE id = :id`);
   const remove = db.prepare('DELETE FROM projects WHERE id = ?');
   const insertLike = db.prepare('INSERT OR IGNORE INTO likes (project_id, user_id) VALUES (?, ?)');
   const removeLike = db.prepare('DELETE FROM likes WHERE project_id = ? AND user_id = ?');
@@ -46,6 +54,7 @@ export function createProjectRepository(db) {
         ...row,
         isMine: Boolean(row.isMine),
         isLiked: Boolean(row.isLiked),
+        screenshotIds: JSON.parse(row.screenshotIds),
       })),
     listByUser: (userId) => selectByUser.all(userId),
     /** The id of the project that others liked most in the last days, or null if none was. */
@@ -55,6 +64,11 @@ export function createProjectRepository(db) {
     /** The pedestals in use in a room, in order. */
     listSlots: (room) => selectSlots.all(room).map((row) => row.slot),
     move: (id, { room, slot }) => updatePlace.run(room, slot, id),
+    saveNote: (id, note) => updateNote.run(note, id),
+    saveCover: (id, screenshotId) => updateCover.run(screenshotId, id),
+    /** Saves what GitHub says about it now. */
+    saveDetails: (id, { description, language, stars }) =>
+      updateDetails.run({ id, description, language, stars }),
     create: (project) => insert.run(project),
     delete: (id) => remove.run(id),
     /** Returns false if this person already liked it. */

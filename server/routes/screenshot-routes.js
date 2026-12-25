@@ -4,25 +4,29 @@ import { requireUser } from '../middleware/session.js';
 
 const parseImage = express.raw({ type: SCREENSHOT_TYPE, limit: MAX_SCREENSHOT_BYTES });
 
-/** A project's picture, at /api/projects/:id/screenshot. */
+/** A project's pictures, at /api/projects/:id/screenshots. */
 export function createScreenshotRoutes({ screenshotService, limiters, sendHall }) {
   const router = Router();
 
-  router.get('/:id/screenshot', (req, res) => {
-    const { version, image } = screenshotService.get(req.params.id);
-    const isCurrent = req.query.v === version;
-    // An address with the current version never changes its picture, so browsers can keep it.
-    res.set('Cache-Control', isCurrent ? 'private, max-age=31536000, immutable' : 'no-store');
+  router.get('/:id/screenshots/:screenshotId', (req, res) => {
+    const image = screenshotService.getImage(req.params.id, req.params.screenshotId);
+    // Pictures never change and their IDs are never reused, so browsers can keep them.
+    res.set('Cache-Control', 'private, max-age=31536000, immutable');
     res.type(SCREENSHOT_TYPE).send(Buffer.from(image));
   });
 
-  router.put('/:id/screenshot', requireUser, limiters.saveScreenshot, parseImage, (req, res) => {
-    screenshotService.save(req.user, req.params.id, req.body);
+  router.post('/:id/screenshots', requireUser, limiters.addScreenshot, parseImage, (req, res) => {
+    screenshotService.add(req.user, req.params.id, req.body);
     sendHall(req, res);
   });
 
-  router.delete('/:id/screenshot', requireUser, (req, res) => {
-    screenshotService.remove(req.user, req.params.id);
+  router.put('/:id/screenshots/:screenshotId/main', requireUser, (req, res) => {
+    screenshotService.makeMain(req.user, req.params.id, req.params.screenshotId);
+    sendHall(req, res);
+  });
+
+  router.delete('/:id/screenshots/:screenshotId', requireUser, (req, res) => {
+    screenshotService.remove(req.user, req.params.id, req.params.screenshotId);
     sendHall(req, res);
   });
 

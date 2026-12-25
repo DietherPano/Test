@@ -17,6 +17,16 @@ export function createProfileService({ users, projects, achievementService }) {
       };
     },
 
+    /** What a link to this person's profile should say. */
+    describe(name) {
+      const { login, projects: own, achievements } = this.getProfile(name);
+      const count = (number, word) => `${number} ${word}${number === 1 ? '' : 's'}`;
+      return {
+        title: `${login} in the Hall of Achievements`,
+        description: `${count(own.length, 'project')} and ${count(achievements.length, 'achievement')}.`,
+      };
+    },
+
     saveLook(user, look) {
       const cleanLook = toLook(look);
       if (!cleanLook) throw new HttpError(400, 'That character is not available.');

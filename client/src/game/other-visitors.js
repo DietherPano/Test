@@ -38,6 +38,13 @@ export function createOtherVisitors() {
     list: listIn,
     clear: () => people.clear(),
 
+    /** People in each room, as a Map, counting the visitor in `ownRoom`. */
+    countByRoom(ownRoom) {
+      const counts = new Map([[ownRoom, 1]]);
+      for (const { room } of people.values()) counts.set(room, (counts.get(room) ?? 0) + 1);
+      return counts;
+    },
+
     /** The signed-in person drawn at this spot on screen in a room, counting their name tag, or null. */
     findNamedAt(room, screenX, screenY) {
       const isHit = (person) => {

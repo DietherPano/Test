@@ -75,26 +75,33 @@ function paintCurtain(rect, x, { edge, base, pattern }) {
   rect(BRASS, x, top + 24, 7, 2);
 }
 
-/** An arched window onto a city at night, with curtains. */
-export function paintWindow(rect, x, carpet) {
+function paintSky(rect, x, { sky, city, hasStars, orb }) {
   const { top, width, height } = WINDOW;
-  paintArch(rect, '#6b4a3c', x - 3, top - 3, width + 6, height + 6);
-  paintArch(rect, '#e2d2ae', x - 2, top - 2, width + 4, height + 4);
-  paintArch(rect, '#17244c', x, top, width, height);
-  rect('#22356a', x, top + 18, width, 10);
-  rect('#33508a', x, top + 28, width, 12);
-  for (const [starX, starY] of STARS) rect('#f6efcf', x + starX, top + starY, 1, 1);
+  paintArch(rect, sky[0], x, top, width, height);
+  rect(sky[1], x, top + 18, width, 10);
+  rect(sky[2], x, top + 28, width, 12);
+  if (hasStars) for (const [starX, starY] of STARS) rect('#f6efcf', x + starX, top + starY, 1, 1);
+  rect(orb.color, x + 20, top + orb.y, 6, 6);
   // A crescent moon: a square with a bite taken out of it.
-  rect('#fff3cf', x + 20, top + 10, 6, 6);
-  rect('#17244c', x + 19, top + 9, 5, 5);
+  if (orb.isMoon) rect(sky[0], x + 19, top + orb.y - 1, 5, 5);
   let left = x;
   for (const [tall, wide] of SKYLINE) {
     const roof = top + height - tall;
-    rect('#101a38', left, roof, wide, tall);
-    rect('#ffcf6e', left + 1, roof + 2, 1, 1);
-    rect('#ffcf6e', left + 3, roof + 5, 1, 1);
+    rect(city, left, roof, wide, tall);
+    if (hasStars) {
+      rect('#ffcf6e', left + 1, roof + 2, 1, 1);
+      rect('#ffcf6e', left + 3, roof + 5, 1, 1);
+    }
     left += wide;
   }
+}
+
+/** An arched window onto a city, with curtains. */
+export function paintWindow(rect, x, carpet, daylight) {
+  const { top, width, height } = WINDOW;
+  paintArch(rect, '#6b4a3c', x - 3, top - 3, width + 6, height + 6);
+  paintArch(rect, '#e2d2ae', x - 2, top - 2, width + 4, height + 4);
+  paintSky(rect, x, daylight);
   rect('#e2d2ae', x + width / 2 - 1, top, 2, height);
   rect('#e2d2ae', x, top + 19, width, 2);
   rect('#8f5f45', x - 5, top + height + 2, width + 10, 3);

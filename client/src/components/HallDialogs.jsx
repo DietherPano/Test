@@ -1,28 +1,33 @@
 import { useState, useSyncExternalStore } from 'react';
+import { addProject } from '../add-project.js';
 import { api } from '../api.js';
 import { DEFAULT_FILTERS } from '../directory.js';
-import { canManage, findFreeSlot, projectName } from '../projects.js';
+import { ADD_PATH, canManage, projectName, projectPath } from '../projects.js';
 import { AddProjectDialog } from './AddProjectDialog.jsx';
 import { CharacterDialog } from './CharacterDialog.jsx';
 import { Comments } from './Comments.jsx';
 import { DirectoryDialog } from './DirectoryDialog.jsx';
 import { ManageProject } from './ManageProject.jsx';
+import { MapDialog } from './MapDialog.jsx';
 import { ModerationDialog } from './ModerationDialog.jsx';
 import { NotificationsDialog } from './NotificationsDialog.jsx';
 import { ProfileDialog } from './ProfileDialog.jsx';
 import { ProjectDialog } from './ProjectDialog.jsx';
 import { ReportDialog } from './ReportDialog.jsx';
 import { SignInDialog } from './SignInDialog.jsx';
+import { WelcomeDialog } from './WelcomeDialog.jsx';
 
 const findProject = (hall, id) => hall.projects.find((project) => project.id === id);
 
 /** How to show each type of dialog. Each gets the open dialog's details and the shared props. */
 const DIALOGS = {
-  project: ({ id }, { hall, user, store, onOpen, onClose }) => {
+  project: ({ id }, { hall, user, store, onOpen, onMessage, onClose }) => {
+    // Someone with a link to it can be here before the hall has loaded.
+    if (Object.keys(hall.rooms).length === 0) return null;
     const project = findProject(hall, id);
     const links = {
       onOpenProfile: (login) => onOpen({ type: 'profile', login }),
-      onNeedSignIn: () => onOpen({ type: 'sign-in' }),
+      onNeedSignIn: () => onOpen({ type: 'sign-in', returnTo: projectPath(id), projectId: id }),
     };
     return (
       <ProjectDialog
@@ -31,18 +36,17 @@ const DIALOGS = {
         user={user}
         onToggleLike={store.toggleLike}
         onRemove={store.removeProject}
+        onRemoveScreenshot={store.removeScreenshot}
+        onMakeMainScreenshot={store.makeMainScreenshot}
         onReport={() => onOpen({ type: 'report-project', id, subject: projectName(project) })}
+        onGone={() => {
+          onClose();
+          onMessage('That project is not in the hall any more.');
+        }}
         onClose={onClose}
         {...links}
       >
-        {project && canManage(project, user) && (
-          <ManageProject
-            project={project}
-            onMove={store.moveProject}
-            onSaveScreenshot={store.saveScreenshot}
-            onRemoveScreenshot={store.removeScreenshot}
-          />
-        )}
+        {project && canManage(project, user) && <ManageProject project={project} store={store} />}
         <Comments
           project={project}
           user={user}
@@ -61,18 +65,26 @@ const DIALOGS = {
       </ProjectDialog>
     );
   },
-  add: ({ room, slot }, { hall, store, closeAndWalkTo, onClose }) => (
-    <AddProjectDialog
-      room={room}
-      onSubmit={async (values) => {
-        const isHere = values.room === room;
-        const place = { room: values.room, slot: isHere ? slot : findFreeSlot(hall, values.room) };
-        await store.addProject({ ...values, ...place });
-        closeAndWalkTo(place);
-      }}
-      onClose={onClose}
-    />
-  ),
+  add: (place, { session, store, closeAndWalkTo, onMessage, onClose }) => {
+    if (!session.isLoaded) return null;
+    if (!session.user) {
+      const { signInUrl } = session;
+      return <SignInDialog signInUrl={signInUrl} returnTo={ADD_PATH} onClose={onClose} />;
+    }
+    return (
+      <AddProjectDialog
+        room={place.room}
+        onSubmit={async (values, pictures) => {
+          const added = await addProject(store, values, pictures, place);
+          if (added.pictureProblem) {
+            onMessage(`Your project is up, but not every picture is. ${added.pictureProblem}`);
+          }
+          closeAndWalkTo(added.place);
+        }}
+        onClose={onClose}
+      />
+    );
+  },
   'report-project': ({ id, subject }, { store, onClose }) => (
     <ReportDialog
       subject={subject}
@@ -108,6 +120,24 @@ const DIALOGS = {
       onClose={onClose}
     />
   ),
+  map: (_dialog, { hall, room, countPeople, closeAndWalkTo, onGoToRoom, onClose }) => (
+    <MapDialog
+      hall={hall}
+      room={room}
+      peopleByRoom={countPeople()}
+      onPickProject={closeAndWalkTo}
+      onGoToRoom={onGoToRoom}
+      onClose={onClose}
+    />
+  ),
+  welcome: (_dialog, { hall, user, onOpen, onStartTour, onClose }) => (
+    <WelcomeDialog
+      hasProjects={hall.projects.length > 0}
+      onTour={onStartTour}
+      onSignIn={user ? null : () => onOpen({ type: 'sign-in' })}
+      onClose={onClose}
+    />
+  ),
   character: (_dialog, { look, onChangeLook, onClose }) => (
     <CharacterDialog look={look} onChange={onChangeLook} onClose={onClose} />
   ),
@@ -119,8 +149,12 @@ const DIALOGS = {
     />
   ),
   moderation: (_dialog, { store, onClose }) => <ModerationDialog store={store} onClose={onClose} />,
-  'sign-in': (_dialog, { signInUrl, onClose }) => (
-    <SignInDialog signInUrl={signInUrl} onClose={onClose} />
+  'sign-in': ({ returnTo, projectId }, { session, onOpen, onClose }) => (
+    <SignInDialog
+      signInUrl={session.signInUrl}
+      returnTo={returnTo}
+      onClose={projectId ? () => onOpen({ type: 'project', id: projectId }) : onClose}
+    />
   ),
 };
 
@@ -137,12 +171,11 @@ export function HallDialogs({ dialog, onWalkToSlot, ...props }) {
     onWalkToSlot(place);
   }
 
-  const { user, signInUrl } = session;
   return DIALOGS[dialog.type](dialog, {
     ...props,
     hall,
-    user,
-    signInUrl,
+    session,
+    user: session.user,
     filters,
     onChangeFilters: setFilters,
     closeAndWalkTo,

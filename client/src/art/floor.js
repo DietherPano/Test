@@ -4,7 +4,6 @@ import { darken, mix } from './color.js';
 const BRASS = '#d79b45';
 const DARK_WOOD = '#4b2f2c';
 const FLOOR_THICKNESS = 10;
-const MOONLIGHT = '#b4c4ec';
 const WOODS = ['#94603f', '#8a583b', '#9c6845', '#845238'];
 // Square blocks of four planks, each turned a quarter from the next.
 const BLOCK = 32;
@@ -40,8 +39,8 @@ function parquetColor(x, y) {
   return isSeam ? darken(wood, 0.25) : wood;
 }
 
-/** How brightly the moon shines here through a side window, from 0 to 1. */
-function moonlightAt(x, y, sideWindows) {
+/** How brightly the sky shines here through a side window, from 0 to 1. */
+function skylightAt(x, y, sideWindows) {
   if (x < 12 || x > 60) return 0;
   const start = sideWindows.find((side) => y > side + 1 && y < side + WINDOW_WIDTH - 1);
   if (start === undefined) return 0;
@@ -58,10 +57,14 @@ function materialAt(x, y, { width, length, carpet }) {
   return fromEdge >= BORDER.inlay && fromEdge < BORDER.inlay + 1.5 ? BRASS : '#5d3a30';
 }
 
+const isOnFloor = (x, y, { width, length }) => x >= 0 && y >= 0 && x < width && y < length;
+
 /** The floor's color at a position measured from the corner of the room, or null outside it. */
 function floorColor(x, y, size) {
-  if (x < 0 || y < 0 || x >= size.width || y >= size.length) return null;
-  const color = mix(materialAt(x, y, size), MOONLIGHT, moonlightAt(x, y, size.sideWindows));
+  if (!isOnFloor(x, y, size)) return null;
+  const { light, lightStrength } = size.daylight;
+  const amount = skylightAt(x, y, size.sideWindows) * lightStrength;
+  const color = mix(materialAt(x, y, size), light, amount);
   // Walls keep light off the floor beside them.
   const fromWall = Math.min(x, y);
   if (fromWall < 4) return darken(color, 0.5);
@@ -72,12 +75,22 @@ function floorColor(x, y, size) {
 function edgeColor(x, y, size) {
   for (let depth = 1; depth <= FLOOR_THICKNESS; depth++) {
     const above = toMap(x, y - depth);
-    if (floorColor(above.x, above.y, size)) {
+    if (isOnFloor(above.x, above.y, size)) {
       if (depth === 1) return BRASS;
       return above.y > size.length - FLOOR_THICKNESS - 2 ? DARK_WOOD : '#331f22';
     }
   }
   return null;
+}
+
+/** The first and last pixel of a row that the floor or its edge can cover, seen from its corner. */
+function rowRange(y, { width, length }) {
+  // The edge hangs below the floor, so also count rows a little higher.
+  const above = y - FLOOR_THICKNESS;
+  return {
+    first: Math.floor(Math.max(-2 * y, 2 * (above - length))) - 2,
+    last: Math.ceil(Math.min(2 * y, 2 * (width - above))) + 2,
+  };
 }
 
 /** Paints the floor. `corner` is where its far corner goes in the picture. */
@@ -89,11 +102,15 @@ export function paintFloor(rect, size, corner, canvasSize) {
     return floorColor(map.x, map.y, size) ?? edgeColor(x, y, size);
   };
   for (let y = corner.y; y < canvasSize.height; y++) {
-    let start = 0;
+    const range = rowRange(y - corner.y + 1, size);
+    // Long rooms are mostly empty corners in the picture, so skip those.
+    const first = Math.max(0, corner.x + range.first);
+    const end = Math.min(canvasSize.width, corner.x + range.last);
+    let start = first;
     let color = null;
     // Neighbouring pixels are often the same color, so paint them in runs.
-    for (let x = 0; x <= canvasSize.width; x++) {
-      const next = x < canvasSize.width ? colorAt(x, y) : null;
+    for (let x = first; x <= end; x++) {
+      const next = x < end ? colorAt(x, y) : null;
       if (next === color) continue;
       if (color) rect(color, start, y, x - start, 1);
       start = x;

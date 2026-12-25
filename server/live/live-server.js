@@ -7,10 +7,15 @@ import { readSessionToken } from '../middleware/session.js';
 import { createVisitorRoom } from './visitor-room.js';
 
 const MAX_CONNECTIONS = 200;
-const MAX_CONNECTIONS_PER_ADDRESS = 20;
+// Schools and offices often share one address.
+const MAX_CONNECTIONS_PER_ADDRESS = 60;
 const MAX_MESSAGE_BYTES = 512;
 const MAX_MESSAGES_PER_SECOND = 40;
 const HEALTH_CHECK_MS = 30_000;
+// A burst of likes becomes one announcement.
+const ANNOUNCE_DELAY_MS = 300;
+// Every announcement makes every page fetch the hall, so leave time between them.
+const ANNOUNCE_GAP_MS = 3000;
 const CLOSE_POLICY_VIOLATION = 1008;
 const CLOSE_TRY_LATER = 1013;
 
@@ -44,13 +49,28 @@ export function attachLiveServer(httpServer, { authService, trustProxy }) {
     }
   }
 
-  function broadcastUpdate() {
-    const update = room.takeUpdate();
-    if (!update) return;
-    const message = JSON.stringify({ type: 'update', ...update });
+  function sendToAll(content) {
+    const message = JSON.stringify(content);
     for (const socket of sockets.clients) {
       if (socket.readyState === socket.OPEN) socket.send(message);
     }
+  }
+
+  function broadcastUpdate() {
+    const update = room.takeUpdate();
+    if (!update) return;
+    sendToAll({ type: 'update', ...update });
+  }
+
+  let announceTimer = null;
+  let nextAnnouncement = 0;
+  function announceHallChange() {
+    const delay = Math.max(ANNOUNCE_DELAY_MS, nextAnnouncement - Date.now());
+    announceTimer ??= setTimeout(() => {
+      announceTimer = null;
+      nextAnnouncement = Date.now() + ANNOUNCE_GAP_MS;
+      sendToAll({ type: 'hall-changed' });
+    }, delay);
   }
 
   /** Drops connections that did not answer the last ping, such as a phone that lost signal. */
@@ -107,6 +127,7 @@ export function attachLiveServer(httpServer, { authService, trustProxy }) {
   ];
 
   return {
+    announceHallChange,
     disconnectUser(userId) {
       for (const socket of sockets.clients) {
         if (socket.userId === userId) socket.close(CLOSE_POLICY_VIOLATION, 'Banned.');
@@ -114,6 +135,7 @@ export function attachLiveServer(httpServer, { authService, trustProxy }) {
     },
     close() {
       timers.forEach(clearInterval);
+      clearTimeout(announceTimer);
       for (const socket of sockets.clients) socket.terminate();
       sockets.close();
     },

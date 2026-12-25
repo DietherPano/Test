@@ -1,6 +1,8 @@
 import { HttpError } from '../lib/http-error.js';
 
 const TIMEOUT_MS = 5000;
+const REPOSITORIES_PER_PAGE = 100;
+const MAX_REPOSITORY_PAGES = 3;
 const UNAVAILABLE = 'GitHub is not answering right now. Try again in a minute.';
 
 /** Talks to GitHub. The URLs are parameters so tests can point at a stand-in server. */
@@ -69,7 +71,9 @@ export function createGitHubClient({
       }),
     });
     // GitHub reports a bad code with status 200 and an error field.
-    if (!grant.access_token) throw new HttpError(400, 'GitHub did not accept that sign-in.');
+    if (!grant.access_token) {
+      throw new HttpError(400, 'GitHub did not accept that sign-in.', { cause: grant.error });
+    }
     const user = await callApi('/user', `Bearer ${grant.access_token}`);
     return { githubId: user.id, login: user.login };
   }
@@ -98,5 +102,32 @@ export function createGitHubClient({
     };
   }
 
-  return { isConfigured, buildAuthorizeUrl, fetchUserByCode, fetchProject };
+  /** Lists the newest public repositories of an account, most recently changed first. */
+  async function fetchRepositories(login) {
+    const repositories = [];
+    for (let page = 1; page <= MAX_REPOSITORY_PAGES; page++) {
+      const query = new URLSearchParams({
+        type: 'owner',
+        sort: 'pushed',
+        per_page: REPOSITORIES_PER_PAGE,
+        page,
+      });
+      const batch = await callApi(
+        `/users/${encodeURIComponent(login)}/repos?${query}`,
+        appAuthorization,
+      );
+      repositories.push(...batch);
+      if (batch.length < REPOSITORIES_PER_PAGE) break;
+    }
+    return repositories.map((data) => ({
+      ownerId: data.owner.id,
+      owner: data.owner.login,
+      repo: data.name,
+      description: data.description,
+      language: data.language,
+      isFork: data.fork,
+    }));
+  }
+
+  return { isConfigured, buildAuthorizeUrl, fetchUserByCode, fetchProject, fetchRepositories };
 }

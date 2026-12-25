@@ -51,6 +51,7 @@ export function createServer({
     projects,
     achievementService,
     notificationService,
+    projectReports,
     github,
   });
   const commentService = createCommentService({ comments, projects, notificationService });
@@ -89,6 +90,7 @@ export function createServer({
     github,
     baseUrl,
     serveClient,
+    onHallChanged: () => live.announceHallChange(),
   });
   const server = createHttpServer(app);
   const live = attachLiveServer(server, {

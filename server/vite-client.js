@@ -5,6 +5,8 @@ import { createServer as createViteServer } from 'vite';
 export async function createViteClient() {
   const vite = await createViteServer({
     configFile: path.join(import.meta.dirname, '..', 'vite.config.js'),
+    // The default writes a temporary file, which makes `node --watch` restart forever.
+    configLoader: 'native',
     server: { middlewareMode: true },
   });
 

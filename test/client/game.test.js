@@ -6,6 +6,7 @@ import {
   SHOWCASE,
   centerOf,
   createLayout,
+  pickArrival,
   slotTile,
   tileAt,
 } from '../../client/src/game/layout.js';
@@ -199,5 +200,13 @@ test('the plaques of the project of the week cover no other pedestal or trophy',
     for (let x = week.x - half; x <= week.x + half; x++) {
       assert.equal(layout.findSlotAt(x, y), null);
     }
+  }
+});
+
+test('people arrive somewhere they can walk away from', () => {
+  for (let i = 0; i < 30; i++) {
+    const { x, y } = pickArrival();
+    assert.ok(!layout.isBlocked(x, y));
+    assert.ok(!layout.isShowcaseNear({ x, y }, 27), 'not already at the project of the week');
   }
 });

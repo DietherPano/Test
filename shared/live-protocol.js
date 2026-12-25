@@ -6,6 +6,7 @@
 // Server to browser:
 //   { type: 'welcome', id, visitors }       your id, and everyone in every room
 //   { type: 'update', visitors, left }      whoever changed, and the ids of whoever left
+//   { type: 'hall-changed' }                projects, likes or comments changed: fetch them again
 
 export const LIVE_PATH = '/live';
 export const UPDATE_INTERVAL_MS = 100;

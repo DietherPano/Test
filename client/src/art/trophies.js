@@ -1,21 +1,7 @@
 import { fromRows } from './canvas.js';
 
-// Left halves, mirrored when drawn. "3" is the highlight and only stays on the left.
+// One shape for each tier. Left halves, mirrored when drawn. "3" is the highlight and only stays on the left.
 const SHAPES = [
-  [
-    '.111111',
-    '1122322',
-    '1.12322',
-    '1.12322',
-    '11.1232',
-    '...1222',
-    '....122',
-    '.....12',
-    '.....12',
-    '....112',
-    '...1222',
-    '...1111',
-  ],
   [
     '......1',
     '.....12',
@@ -44,6 +30,20 @@ const SHAPES = [
     '.....12',
     '......1',
   ],
+  [
+    '.111111',
+    '1122322',
+    '1.12322',
+    '1.12322',
+    '11.1232',
+    '...1222',
+    '....122',
+    '.....12',
+    '.....12',
+    '....112',
+    '...1222',
+    '...1111',
+  ],
 ];
 export const TIERS = [
   {
@@ -67,17 +67,11 @@ export const TIERS = [
 ];
 export const tierOf = (likes) => TIERS.findLastIndex((t) => likes >= t.likes);
 
-const TROPHIES = TIERS.map((tier) =>
-  SHAPES.map((half) =>
-    fromRows(
-      half.map((row) => row + [...row].reverse().join('').replaceAll('3', '2')),
-      tier.colors,
-    ),
+const TROPHIES = TIERS.map((tier, index) =>
+  fromRows(
+    SHAPES[index].map((row) => row + [...row].reverse().join('').replaceAll('3', '2')),
+    tier.colors,
   ),
 );
 
-export function trophyFor({ url, likes }) {
-  let hash = 0;
-  for (const ch of url) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-  return TROPHIES[tierOf(likes)][hash % SHAPES.length];
-}
+export const trophyFor = ({ likes }) => TROPHIES[tierOf(likes)];

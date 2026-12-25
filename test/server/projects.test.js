@@ -47,7 +47,7 @@ test('stores a project with its GitHub details and owner', async () => {
     isMine: true,
     likes: 0,
     commentCount: 0,
-    screenshotVersion: null,
+    screenshotIds: [],
     isLiked: false,
   });
 });
@@ -174,4 +174,44 @@ test('owners and admins move a project to a free pedestal in another room', asyn
   assert.equal((await move(bob, one, 'web')).status, 403);
   assert.equal((await move(ada, one, 'attic')).status, 400);
   assert.equal((await move(createVisitor(app.url), one, 'web')).status, 401);
+});
+
+test('people can choose from their own public repositories and profile', async () => {
+  app.fakeGitHub.repositories = ['engine', 'notes'];
+  await add(ada, 'github.com/ada/engine', 0);
+  const { status, data } = await ada.send('GET', '/api/projects/choices');
+  assert.equal(status, 200);
+  assert.deepEqual(
+    data.choices.map(({ url, isOnDisplay }) => [url, isOnDisplay]),
+    [
+      ['https://github.com/ada/engine', true],
+      ['https://github.com/ada/notes', false],
+      ['https://github.com/ada', false],
+    ],
+  );
+  const guest = createVisitor(app.url);
+  assert.equal((await guest.send('GET', '/api/projects/choices')).status, 401);
+});
+
+test('the choices span several pages, and leave out what others own', async () => {
+  app.fakeGitHub.repositories = Array.from({ length: 150 }, (_, i) => `repo-${i}`);
+  const count = async () => (await ada.send('GET', '/api/projects/choices')).data.choices.length;
+  assert.equal(await count(), 151);
+  app.fakeGitHub.repositoryOwnerId = 99;
+  assert.equal(await count(), 1);
+});
+
+test('only owners edit their note and refresh details from GitHub', async () => {
+  const [{ id }] = (await add(ada, 'github.com/ada/engine', 0, 'Old')).data.projects;
+  const edit = (visitor, note) =>
+    visitor.send('PUT', `/api/projects/${id}/note`, { body: { note } });
+  assert.equal((await edit(ada, ' New ')).data.projects[0].note, 'New');
+  assert.equal((await edit(ada, 'x'.repeat(281))).status, 400);
+  assert.equal((await edit(ada, 5)).status, 400);
+  assert.equal((await edit(bob, 'Mine')).status, 403);
+
+  app.db.exec('UPDATE projects SET stars = 0, language = NULL');
+  assert.equal((await bob.send('PUT', `/api/projects/${id}/details`)).status, 403);
+  const [project] = (await ada.send('PUT', `/api/projects/${id}/details`)).data.projects;
+  assert.deepEqual([project.stars, project.language, project.note], [7, 'JavaScript', 'New']);
 });
