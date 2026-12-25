@@ -1,22 +1,25 @@
 import { fillEllipse, makeCanvas } from '../art/canvas.js';
-import { TILE, centerOf, slotTile } from './layout.js';
+import { TILE, WALL_ROWS, centerOf, slotTile } from './layout.js';
+import { toScreen } from './projection.js';
 
 const RINGS = [1, 0.75, 0.5];
-const WALL_LAMPS = [6, 10.5, 15];
+const WALL_LAMP_COLUMNS = [5, 10.5, 16];
+const LAMP_HEIGHT = 42;
 
-/** Darkens the hall except around the visitor, the wall lamps and each project. */
+/** Darkens the hall except around people, the wall lamps and each project. */
 export function createLighting() {
   const shade = makeCanvas(1, 1);
   const g = shade.getContext('2d');
 
-  function cutLight(x, y, radius) {
+  function cutLight(mapX, mapY, radius, height = 0) {
+    const { x, y } = toScreen(mapX, mapY);
     for (const ring of RINGS) {
-      fillEllipse(g, x, y, Math.round(radius * ring), Math.round(radius * ring * 0.7));
+      fillEllipse(g, x, y - height, Math.round(radius * ring), Math.round(radius * ring * 0.6));
     }
   }
 
   return {
-    draw(ctx, camera, { player, projects }) {
+    draw(ctx, camera, { player, others, projects }) {
       const { width, height } = ctx.canvas;
       // Setting the size also clears the canvas and its state.
       shade.width = width;
@@ -27,11 +30,14 @@ export function createLighting() {
       g.fillStyle = 'rgb(0 0 0 / .4)';
       g.translate(-camera.x, -camera.y);
 
-      cutLight(player.x, player.y - 8, 52);
-      for (const column of WALL_LAMPS) cutLight(column * TILE, 26, 60);
+      cutLight(player.x, player.y, 64, 8);
+      for (const person of others) cutLight(person.x, person.y, 40, 8);
+      for (const column of WALL_LAMP_COLUMNS) {
+        cutLight(column * TILE, WALL_ROWS * TILE, 80, LAMP_HEIGHT);
+      }
       for (const slot of projects.keys()) {
         const tile = slotTile(slot);
-        cutLight(centerOf(tile.x), centerOf(tile.y), 44);
+        cutLight(centerOf(tile.x), centerOf(tile.y), 56, 12);
       }
       ctx.drawImage(shade, camera.x, camera.y);
     },

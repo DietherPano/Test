@@ -47,7 +47,7 @@ function ProfileDetails({ profile, look, accountButtons, onPickSlot }) {
   return (
     <>
       <div className="profile-summary">
-        <Sprite sprite={visitorSprites(look ?? DEFAULT_LOOK).down[0]} scale={5} />
+        <Sprite sprite={visitorSprites(look ?? DEFAULT_LOOK)['down-right'][0]} scale={5} />
         <div>
           <p>
             ♥ {totalLikes} on {projects.length} {projects.length === 1 ? 'project' : 'projects'}

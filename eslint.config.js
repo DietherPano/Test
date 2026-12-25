@@ -18,7 +18,10 @@ export default [
       'max-lines': ['error', { max: 200, skipBlankLines: true, skipComments: true }],
     },
   },
-  { files: ['server/**', 'test/**', '*.js'], languageOptions: { globals: globals.node } },
+  {
+    files: ['server/**', 'scripts/**', 'test/**', '*.js'],
+    languageOptions: { globals: globals.node },
+  },
   {
     files: ['client/**/*.{js,jsx}'],
     ...reactHooks.configs.flat.recommended,

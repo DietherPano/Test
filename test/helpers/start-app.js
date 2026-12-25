@@ -16,24 +16,25 @@ async function findFreePort() {
   return port;
 }
 
-/** Starts the real app on a free port, with an in-memory database and a stand-in GitHub. */
+/** Starts the real app, on any free port by default, with an in-memory database and a stand-in GitHub. */
 export async function startApp({
   credentials = CREDENTIALS,
   serveClient = skipClient,
+  port,
   ...options
 } = {}) {
   const fakeGitHub = await startFakeGitHub();
   const db = openDatabase(':memory:');
   // The app needs to know its own address before it starts.
-  const port = await findFreePort();
-  const url = `http://127.0.0.1:${port}`;
+  const ownPort = port ?? (await findFreePort());
+  const url = `http://127.0.0.1:${ownPort}`;
   const github = createGitHubClient({
     ...credentials,
     webUrl: fakeGitHub.url,
     apiUrl: fakeGitHub.url,
   });
   const { server, live } = createServer({ db, github, baseUrl: url, serveClient, ...options });
-  server.listen(port, '127.0.0.1');
+  server.listen(ownPort, '127.0.0.1');
   await once(server, 'listening');
 
   return {

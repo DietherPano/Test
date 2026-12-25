@@ -7,6 +7,12 @@ A walkable pixel-art museum where people put their GitHub projects on display an
 
 Needs Node 24 or newer. Anyone can look around and see who else is there. Adding projects and liking them needs GitHub sign-in.
 
+## Try it without GitHub
+
+    npm run demo     # http://127.0.0.1:4001
+
+This runs the real app with three pretend accounts, sample projects and a report to handle. Sign in as `ada` to be an admin. Use a private window to be a second person. Nothing is saved. Links to these made-up projects do not work.
+
 ## Set up GitHub sign-in
 
 1. Go to <https://github.com/settings/developers>, then **OAuth Apps > New OAuth App**.
@@ -35,7 +41,7 @@ Limits on how often people can do things are in `server/middleware/rate-limits.j
       src/store.js          The page's one copy of server data
       src/api.js            All HTTP calls
       src/live/             The WebSocket connection
-      src/game/             Movement, layout, input, other visitors and drawing. No React
+      src/game/             The isometric view (projection.js), movement, layout, input, other visitors and drawing. No React
       src/art/              Pixel art and the bitmap font, drawn in code
     server/                 Node, Express and SQLite
       index.js, dev.js      Entry points for production and development
@@ -49,6 +55,7 @@ Limits on how often people can do things are in `server/middleware/rate-limits.j
       database/migrations/  Database changes, applied in order at startup
       lib/                  Small helpers
     shared/                 Rules both sides need: character options, live messages
+    scripts/                demo.js, the pretend hall
     test/                   Mirrors the above; helpers/ has a stand-in GitHub
 
 ## Conventions

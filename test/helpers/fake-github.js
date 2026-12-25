@@ -6,17 +6,39 @@ export const CREDENTIALS = { clientId: 'test-client', clientSecret: 'test-secret
 
 const USERS = { ada: 1, bob: 2, eve: 3 };
 
-/** A stand-in for GitHub's sign-in and API. Approves every sign-in as `currentLogin`. */
+function renderAccountPage(query) {
+  const links = Object.keys(USERS).map((login) => {
+    const address = new URLSearchParams({ ...query, login });
+    return `<p><a href="?${address.toString().replaceAll('&', '&amp;')}">${login}</a></p>`;
+  });
+  return `<!doctype html><meta name="viewport" content="width=device-width"><title>Demo sign-in</title>
+    <style>body { font: 20px/1.6 monospace; padding: 24px; }</style>
+    <h1>Who are you?</h1><p>This stands in for GitHub in the demo.</p>${links.join('')}`;
+}
+
+/**
+ * A stand-in for GitHub's sign-in and API. Approves every sign-in as `currentLogin`, until
+ * `letPeopleChoose()` makes it ask instead.
+ */
 export async function startFakeGitHub() {
   const grants = new Map();
   const tokens = new Map();
   const fake = { currentLogin: 'ada' };
+  let isAsking = false;
+  fake.letPeopleChoose = () => {
+    isAsking = true;
+  };
   const app = express();
 
   app.get('/login/oauth/authorize', (req, res) => {
     const { redirect_uri: redirectUri, state, code_challenge: challenge } = req.query;
+    if (isAsking && !Object.hasOwn(USERS, req.query.login ?? '')) {
+      res.send(renderAccountPage(req.query));
+      return;
+    }
     const code = randomUUID();
-    grants.set(code, { login: fake.currentLogin, challenge, redirectUri });
+    const login = isAsking ? req.query.login : fake.currentLogin;
+    grants.set(code, { login, challenge, redirectUri });
     res.redirect(`${redirectUri}?${new URLSearchParams({ code, state })}`);
   });
 

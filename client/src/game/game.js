@@ -4,6 +4,7 @@ import { CARPET_COLUMN, centerOf, createLayout, slotTile, tileAt } from './layou
 import { createOtherVisitors, fadeEmote, startEmote } from './other-visitors.js';
 import { findPath } from './pathfinding.js';
 import { animate, createPlayer, followPath, walk } from './player.js';
+import { toMap, toMapDirection } from './projection.js';
 import { createRenderer } from './renderer.js';
 
 const WALK_SPEED = 84; // pixels per second
@@ -60,15 +61,19 @@ export function createGame(canvas, { onVisitSlot, onVisitPerson }) {
     },
     onPoint(canvasX, canvasY) {
       if (!layout) return;
-      const { x, y } = renderer.toWorld(canvasX, canvasY);
+      const { x, y } = renderer.toScene(canvasX, canvasY);
       const person = others.findNamedAt(x, y);
       if (person) {
         onVisitPerson(person.name);
         return;
       }
       const slot = layout.findSlotAt(x, y);
-      if (slot === null) walkToTile(tileAt(x, y));
-      else walkToSlot(slot);
+      if (slot !== null) {
+        walkToSlot(slot);
+        return;
+      }
+      const spot = toMap(x, y);
+      walkToTile(tileAt(spot.x, spot.y));
     },
   });
 
@@ -90,7 +95,7 @@ export function createGame(canvas, { onVisitSlot, onVisitPerson }) {
       input.release();
       return;
     }
-    const direction = input.getDirection();
+    const direction = toMapDirection(input.getDirection());
     const distance = WALK_SPEED * seconds;
     if (direction.dx || direction.dy) walk(player, direction, distance, layout.isBlocked);
     else followPath(player, path, distance);
@@ -99,7 +104,7 @@ export function createGame(canvas, { onVisitSlot, onVisitPerson }) {
     if (destinationSlot !== null && path.length === 0) {
       const slot = destinationSlot;
       destinationSlot = null;
-      player.direction = 'up';
+      player.direction = 'up-right';
       onVisitSlot(slot);
     }
   }

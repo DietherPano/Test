@@ -9,5 +9,6 @@
 
 export const LIVE_PATH = '/live';
 export const UPDATE_INTERVAL_MS = 100;
-export const DIRECTIONS = ['up', 'down', 'left', 'right'];
+// Which way someone faces on screen.
+export const DIRECTIONS = ['up-left', 'up-right', 'down-left', 'down-right'];
 export const EMOTES = ['wave', 'clap', 'heart'];

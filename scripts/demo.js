@@ -1,0 +1,68 @@
+// Runs the real app with pretend GitHub accounts and sample projects, for trying things out.
+// Everything is kept in memory and is gone when it stops.
+import { createViteClient } from '../server/vite-client.js';
+import { createVisitor, startApp } from '../test/helpers/start-app.js';
+
+const PORT = 4001;
+const ADMIN_GITHUB_ID = 1; // ada
+const FAN_COUNT = 9;
+const PROJECTS = {
+  ada: [
+    ['engine', 'My first real program.'],
+    ['notes', ''],
+    ['compiler', 'Took three rewrites.'],
+  ],
+  bob: [
+    ['robot', 'It walks! Mostly.'],
+    ['weather', 'Forecasts for my balcony.'],
+    ['chess', ''],
+  ],
+  eve: [
+    ['prize-winner', 'CLICK HERE to win a FREE phone!!!'],
+    ['cipher', 'Secret messages for friends.'],
+  ],
+};
+
+async function addSampleData(app) {
+  const visitors = {};
+  const ids = {};
+  let slot = 0;
+  for (const [login, projects] of Object.entries(PROJECTS)) {
+    app.fakeGitHub.currentLogin = login;
+    visitors[login] = createVisitor(app.url);
+    await visitors[login].signIn();
+    for (const [repo, note] of projects) {
+      const body = { url: `github.com/${login}/${repo}`, note, slot };
+      const { data } = await visitors[login].send('POST', '/api/projects', { body });
+      ids[repo] = data.projects.find((project) => project.slot === slot).id;
+      slot++;
+    }
+  }
+
+  // Nine more people like the robot, so one more like turns its trophy gold.
+  for (let fan = 1; fan <= FAN_COUNT; fan++) {
+    const { lastInsertRowid: userId } = app.db
+      .prepare('INSERT INTO users (github_id, login) VALUES (?, ?)')
+      .run(1000 + fan, `fan-${fan}`);
+    app.db.prepare('INSERT INTO likes (project_id, user_id) VALUES (?, ?)').run(ids.robot, userId);
+  }
+  await visitors.bob.send('POST', `/api/projects/${ids['prize-winner']}/reports`, {
+    body: { reason: 'spam', details: 'There is no phone.' },
+  });
+}
+
+const app = await startApp({
+  port: PORT,
+  serveClient: await createViteClient(),
+  adminGitHubIds: [ADMIN_GITHUB_ID],
+});
+await addSampleData(app);
+app.fakeGitHub.letPeopleChoose();
+
+console.log(`
+Demo hall is open at ${app.url}
+
+  Sign in as ada (admin), bob or eve. No password, and GitHub is not involved.
+  To be two people at once, open a second window in private mode.
+  Stop with Ctrl+C. Nothing is saved.
+`);

@@ -1,46 +1,55 @@
-import { drawSprite } from './canvas.js';
+import { drawBox, drawSprite } from './canvas.js';
 
-const pedestal = (top, face, shade, edge) =>
-  drawSprite(20, 26, (rect) => {
-    rect(edge, 1, 0, 18, 9);
-    rect(top, 2, 1, 16, 7);
-    rect(shade, 3, 9, 14, 13);
-    rect(face, 3, 9, 11, 13);
-    rect(edge, 3, 9, 14, 1);
-    rect(edge, 1, 21, 18, 5);
-    rect(face, 2, 22, 16, 3);
-    rect(shade, 14, 22, 4, 3);
+const MARBLE = { top: '#f3e9d3', left: '#cfc3ac', right: '#968b82' };
+const STONE = { top: '#8c9a96', left: '#687675', right: '#48565a' };
+const BRASS = { top: '#f2c56d', left: '#d79b45', right: '#9a652b' };
+
+/** How far above the floor things stand on a pedestal. */
+export const PEDESTAL_HEIGHT = 27;
+/** The front of a pedestal, where its number goes, measured from the sprite's top left. */
+export const PEDESTAL_FACE = { x: 5, y: 24, width: 11 };
+
+const pedestal = (body, trim) =>
+  drawSprite(32, 44, (_rect, g) => {
+    drawBox(g, { x: 16, bottom: 44, radius: 15, height: 4, ...body });
+    drawBox(g, { x: 16, bottom: 38, radius: 11, height: 17, ...body });
+    drawBox(g, { x: 16, bottom: 23, radius: 14, height: 2, ...trim });
+    drawBox(g, { x: 16, bottom: 21, radius: 14, height: 4, ...body });
   });
-export const PEDESTAL = pedestal('#f3e9d3', '#cfc3ac', '#a3988c', '#5b5560');
-export const PEDESTAL_EMPTY = pedestal('#8c9a96', '#6f7d7c', '#586567', '#36414a');
+export const PEDESTAL = pedestal(MARBLE, BRASS);
+export const PEDESTAL_EMPTY = pedestal(STONE, STONE);
 
-export const PILLAR = drawSprite(16, 58, (rect) => {
-  rect('#4b5560', 0, 0, 16, 7);
-  rect('#dcd3c0', 1, 1, 14, 4);
-  rect('#a89f95', 1, 5, 14, 1);
-  rect('#c9bfae', 3, 7, 10, 43);
-  rect('#ece3cf', 4, 7, 2, 43);
-  rect('#a89f95', 8, 7, 1, 43);
-  rect('#8a8486', 11, 7, 2, 43);
-  rect('#4b5560', 0, 49, 16, 9);
-  rect('#dcd3c0', 1, 50, 14, 4);
-  rect('#a89f95', 1, 54, 14, 3);
+export const PILLAR = drawSprite(28, 90, (rect, g) => {
+  drawBox(g, { x: 14, bottom: 90, radius: 13, height: 5, ...MARBLE });
+  drawBox(g, { x: 14, bottom: 83, radius: 9, height: 3, ...BRASS });
+  drawBox(g, { x: 14, bottom: 79, radius: 7, height: 58, ...MARBLE });
+  for (const x of [9, 12]) rect('#e6dcc8', x, 22, 1, 52);
+  for (const x of [16, 19]) rect('#7f7674', x, 22, 1, 52);
+  drawBox(g, { x: 14, bottom: 22, radius: 9, height: 3, ...BRASS });
+  drawBox(g, { x: 14, bottom: 20, radius: 13, height: 6, ...MARBLE });
 });
 
-export const PLANT = drawSprite(18, 30, (rect) => {
-  rect('#7a3f30', 4, 18, 10, 11);
-  rect('#a65a3e', 5, 19, 6, 9);
-  rect('#c47850', 3, 17, 12, 3);
-  for (const [x, y, w, h] of [
-    [8, 1, 3, 17],
-    [3, 5, 4, 9],
-    [12, 4, 4, 10],
-    [0, 9, 4, 6],
-    [14, 9, 4, 6],
-    [5, 10, 9, 8],
-  ]) {
-    rect('#1f5347', x, y, w, h);
-    rect('#3c8a63', x, y, Math.max(1, w - 2), h - 2);
-    rect('#74b878', x, y, 1, h - 4);
+const LEAVES = [
+  [10, 0, 3, 20],
+  [4, 4, 4, 13],
+  [15, 3, 4, 14],
+  [1, 10, 4, 8],
+  [18, 10, 4, 8],
+  [7, 11, 9, 9],
+];
+export const PLANT = drawSprite(23, 38, (rect, g) => {
+  drawBox(g, {
+    x: 11,
+    bottom: 38,
+    radius: 8,
+    height: 11,
+    top: '#4a2b22',
+    left: '#a65a3e',
+    right: '#7a3f30',
+  });
+  for (const [x, y, width, height] of LEAVES) {
+    rect('#1f5347', x, y, width, height);
+    rect('#3c8a63', x, y, Math.max(1, width - 2), height - 2);
+    rect('#74b878', x, y, 1, height - 4);
   }
 });

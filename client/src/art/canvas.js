@@ -47,3 +47,30 @@ export function fillEllipse(g, x, y, radiusX, radiusY) {
     g.fillRect(Math.round(x) - half, Math.round(y) + row, half * 2, 1);
   }
 }
+
+/**
+ * Draws a flat picture onto a wall or the side of a box. A slope of 0.5 steps down one pixel for
+ * every two to the right, and -0.5 steps up.
+ */
+export function drawSlanted(g, sprite, x, y, slope) {
+  for (let column = 0; column < sprite.width; column++) {
+    const top = Math.floor(y + column * slope);
+    g.drawImage(sprite, column, 0, 1, sprite.height, x + column, top, 1, sprite.height);
+  }
+}
+
+/**
+ * Draws a box seen from its corner. `bottom` is the y of its nearest corner, and `radius` is half
+ * its width.
+ */
+export function drawBox(g, { x, bottom, radius, height, top, left, right }) {
+  for (let column = -radius; column < radius; column++) {
+    // How far this column's edge sits above the nearest corner.
+    const rise = Math.floor(Math.abs(column + 0.5) / 2);
+    const depth = radius - 2 * rise - 1;
+    g.fillStyle = column < 0 ? left : right;
+    g.fillRect(x + column, bottom - rise - height, 1, height);
+    g.fillStyle = top;
+    g.fillRect(x + column, bottom - rise - height - depth, 1, depth);
+  }
+}

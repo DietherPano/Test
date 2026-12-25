@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { centerOf, createLayout, slotTile } from '../../client/src/game/layout.js';
 import { EMOTE_SECONDS, createOtherVisitors } from '../../client/src/game/other-visitors.js';
 import { findPath } from '../../client/src/game/pathfinding.js';
+import { toMap, toMapDirection, toScreen } from '../../client/src/game/projection.js';
 import { createPlayer, followPath, walk } from '../../client/src/game/player.js';
 
 const layout = createLayout(12);
@@ -31,7 +32,7 @@ test('a waypoint underfoot is cleared even on a tiny step', () => {
   followPath(player, path, 0.25);
   assert.equal(path.length, 1);
   assert.equal(player.x, 8.25);
-  assert.equal(player.direction, 'right');
+  assert.equal(player.direction, 'down-right');
 });
 
 test('walking stops at the wall', () => {
@@ -47,7 +48,7 @@ test('other visitors glide to their new position, and leave', () => {
     name: 'ada',
     x: 0,
     y: 0,
-    direction: 'right',
+    direction: 'down-right',
     isMoving: true,
     look: {},
   };
@@ -64,10 +65,48 @@ test('other visitors glide to their new position, and leave', () => {
 
 test('an emote shows for a while, then goes away', () => {
   const others = createOtherVisitors();
-  const visitor = { id: 'a', name: null, x: 0, y: 0, direction: 'up', isMoving: false, look: {} };
+  const visitor = {
+    id: 'a',
+    name: null,
+    x: 0,
+    y: 0,
+    direction: 'up-left',
+    isMoving: false,
+    look: {},
+  };
   others.applyUpdate({ visitors: [{ ...visitor, emote: 'wave' }], left: [] });
   others.applyUpdate({ visitors: [visitor], left: [] });
   assert.equal(others.list()[0].emote, 'wave', 'moving does not cancel it');
   others.update(EMOTE_SECONDS + 0.1);
   assert.equal(others.list()[0].emote, null);
+});
+
+test('the view maps to screen and back, so clicks land where they look', () => {
+  const spot = toScreen(100, 40);
+  assert.deepEqual(toMap(spot.x, spot.y), { x: 100, y: 40 });
+});
+
+test('arrow keys move in that direction on screen', () => {
+  const keys = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+  for (const [name, [dx, dy]] of Object.entries(keys)) {
+    const map = toMapDirection({ dx, dy });
+    const moved = toScreen(map.dx, map.dy);
+    assert.deepEqual([Math.sign(moved.x), Math.sign(moved.y)], [dx, dy], name);
+  }
+});
+
+test('people keep facing the same side when they walk straight up or down', () => {
+  const player = createPlayer(centerOf(10), centerOf(8));
+  walk(player, toMapDirection({ dx: -1, dy: 0 }), 1, layout.isBlocked);
+  assert.equal(player.direction, 'down-left');
+  walk(player, toMapDirection({ dx: 0, dy: -1 }), 1, layout.isBlocked);
+  assert.equal(player.direction, 'up-left');
+});
+
+test('each pedestal can be clicked where it is drawn', () => {
+  for (let slot = 0; slot < layout.slots; slot++) {
+    const tile = slotTile(slot);
+    const { x, y } = toScreen(centerOf(tile.x), centerOf(tile.y));
+    assert.equal(layout.findSlotAt(x, y - 20), slot);
+  }
 });

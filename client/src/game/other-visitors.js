@@ -1,4 +1,5 @@
 import { animate } from './player.js';
+import { toScreen } from './projection.js';
 
 export const EMOTE_SECONDS = 2.5;
 // Higher catches up faster. This smooths the ten updates a second into steady walking.
@@ -31,11 +32,13 @@ export function createOtherVisitors() {
     list: () => [...people.values()],
     clear: () => people.clear(),
 
-    /** The signed-in person drawn at this spot, counting their name tag, or null. */
-    findNamedAt(x, y) {
-      const isHit = (person) =>
-        person.name && Math.abs(person.x - x) < 9 && y > person.y - 26 && y < person.y + 4;
-      return [...people.values()].find(isHit) ?? null;
+    /** The signed-in person drawn at this spot on screen, counting their name tag, or null. */
+    findNamedAt(screenX, screenY) {
+      const isHit = (person) => {
+        const { x, y } = toScreen(person.x, person.y);
+        return Math.abs(x - screenX) < 9 && screenY > y - 28 && screenY < y + 4;
+      };
+      return [...people.values()].find((person) => person.name && isHit(person)) ?? null;
     },
 
     /** Applies news from the server and returns how many others are here. */

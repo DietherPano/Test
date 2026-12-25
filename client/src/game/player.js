@@ -1,11 +1,14 @@
+import { toScreen } from './projection.js';
+
 const STEPS_PER_SECOND = 8;
+const MIN_TURN = 0.001;
 
 export function createPlayer(x, y, look) {
   return {
     x,
     y,
     look,
-    direction: 'down',
+    direction: 'down-right',
     isMoving: false,
     walkTime: 0,
     emote: null,
@@ -13,10 +16,14 @@ export function createPlayer(x, y, look) {
   };
 }
 
+/** Turns someone to face where they are going, keeping either half if it does not change. */
 function face(player, dx, dy) {
   player.isMoving = true;
-  if (Math.abs(dx) > Math.abs(dy)) player.direction = dx > 0 ? 'right' : 'left';
-  else player.direction = dy > 0 ? 'down' : 'up';
+  const { x, y } = toScreen(dx, dy);
+  let [vertical, horizontal] = player.direction.split('-');
+  if (Math.abs(y) > MIN_TURN) vertical = y < 0 ? 'up' : 'down';
+  if (Math.abs(x) > MIN_TURN) horizontal = x < 0 ? 'left' : 'right';
+  player.direction = `${vertical}-${horizontal}`;
 }
 
 /** Moves in a direction, sliding along anything solid. */

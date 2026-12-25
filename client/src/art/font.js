@@ -18,7 +18,7 @@ const GLYPHS = {
   P: '110 101 110 100 100',
   Q: '010 101 101 110 011',
   R: '110 101 110 101 101',
-  S: '011 100 010 001 110',
+  S: '111 100 111 001 111',
   T: '111 010 010 010 010',
   U: '101 101 101 101 111',
   V: '101 101 101 101 010',
@@ -65,4 +65,13 @@ export function fitText(text, max) {
   if (textWidth(text) <= max) return text;
   while (text && textWidth(`${text}..`) > max) text = text.slice(0, -1);
   return `${text}..`;
+}
+
+/** Draws text on the left side of a box. Letters stay upright, so that small ones are readable. */
+export function drawTextOnSide(g, text, x, y, color) {
+  let left = x;
+  for (const ch of text) {
+    drawText(g, ch, left, Math.floor(y + (left - x) / 2), color);
+    left += textWidth(ch) + 1;
+  }
 }

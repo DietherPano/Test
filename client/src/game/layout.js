@@ -1,9 +1,13 @@
+import { toScreen } from './projection.js';
+
 // The shape of the hall: where things stand and where you can walk. Nothing here draws.
 
 export const TILE = 16;
 export const COLUMNS = 21;
 export const WALL_ROWS = 3;
 export const CARPET_COLUMN = 10;
+/** The far corner of the floor, in map pixels. */
+export const FLOOR = { x: TILE, y: WALL_ROWS * TILE };
 const SLOT_COLUMNS = [3, 7, 13, 17];
 const PROP_COLUMNS = [5, 15];
 const FIRST_SLOT_ROW = 7;
@@ -63,11 +67,11 @@ export function createLayout(slots) {
     return nearest;
   }
 
-  /** The pedestal drawn at this pixel, counting the trophy above it and the plaque below. */
-  function findSlotAt(x, y) {
+  /** The pedestal drawn at this spot on screen, counting its trophy and plaque, or null. */
+  function findSlotAt(screenX, screenY) {
     const slot = slotTiles.findIndex((tile) => {
-      const dy = y - centerOf(tile.y);
-      return Math.abs(x - centerOf(tile.x)) < 14 && dy > -34 && dy < 20;
+      const { x, y } = toScreen(centerOf(tile.x), centerOf(tile.y));
+      return Math.abs(screenX - x) < 16 && screenY > y - 44 && screenY < y + 22;
     });
     return slot === -1 ? null : slot;
   }

@@ -6,12 +6,12 @@ import { Sprite } from './Sprite.jsx';
 const PART_LABELS = { hair: 'Hair', skin: 'Skin', outfit: 'Outfit' };
 
 function Preview({ look }) {
-  const { down, right, up } = visitorSprites(look);
+  const sprites = visitorSprites(look);
   return (
     <div className="character-preview">
-      <Sprite sprite={down[0]} scale={5} />
-      <Sprite sprite={right[0]} scale={5} />
-      <Sprite sprite={up[0]} scale={5} />
+      {['down-right', 'down-left', 'up-right'].map((direction) => (
+        <Sprite key={direction} sprite={sprites[direction][0]} scale={5} />
+      ))}
     </div>
   );
 }
