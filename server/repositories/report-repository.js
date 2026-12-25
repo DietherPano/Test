@@ -15,11 +15,17 @@ export function createReportRepository(db, { table, column }) {
   );
   const dismiss = db.prepare(`UPDATE ${table} SET is_dismissed = 1 WHERE ${column} = ?`);
 
+  const deleteDismissed = db.prepare(
+    `DELETE FROM ${table} WHERE ${column} = ? AND is_dismissed = 1`,
+  );
+
   return {
     create: (report) => insert.run(report),
     listOpen: () => selectOpen.all(),
     /** How many things have at least one open report. */
     countItems: () => countItems.get().count,
     dismissByItem: (itemId) => dismiss.run(itemId),
+    /** Lets people whose report was dismissed report the same thing again. */
+    deleteDismissed: (itemId) => deleteDismissed.run(itemId),
   };
 }

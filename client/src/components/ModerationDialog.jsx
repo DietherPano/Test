@@ -2,6 +2,7 @@ import { useModeration } from '../hooks/useModeration.js';
 import { Dialog } from './Dialog.jsx';
 import { ErrorText } from './ErrorText.jsx';
 import { ReportedItem } from './ReportedItem.jsx';
+import { Screenshot } from './Screenshot.jsx';
 
 function Overview({ moderation }) {
   const { overview, isBusy, ban, unban } = moderation;
@@ -23,7 +24,18 @@ function Overview({ moderation }) {
             onKeep={() => moderation.dismissProjectReports(project.id)}
             onRemove={() => moderation.removeProject(project.id)}
             onBan={() => ban(project.addedById)}
-          />
+          >
+            <Screenshot project={project} />
+            {project.screenshotVersion && (
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => moderation.removeScreenshot(project.id)}
+              >
+                Remove screenshot
+              </button>
+            )}
+          </ReportedItem>
         ))}
         {reportedComments.map((comment) => (
           <ReportedItem

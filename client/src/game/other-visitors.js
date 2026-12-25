@@ -42,7 +42,7 @@ export function createOtherVisitors() {
     findNamedAt(room, screenX, screenY) {
       const isHit = (person) => {
         const { x, y } = toScreen(person.x, person.y);
-        return Math.abs(x - screenX) < 9 && screenY > y - 28 && screenY < y + 4;
+        return Math.abs(x - screenX) < 9 && screenY > y - 38 && screenY < y + 4;
       };
       return listIn(room).find((person) => person.name && isHit(person)) ?? null;
     },

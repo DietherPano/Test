@@ -1,11 +1,12 @@
 import { useState, useSyncExternalStore } from 'react';
 import { api } from '../api.js';
 import { DEFAULT_FILTERS } from '../directory.js';
-import { findFreeSlot, projectName } from '../projects.js';
+import { canManage, findFreeSlot, projectName } from '../projects.js';
 import { AddProjectDialog } from './AddProjectDialog.jsx';
 import { CharacterDialog } from './CharacterDialog.jsx';
 import { Comments } from './Comments.jsx';
 import { DirectoryDialog } from './DirectoryDialog.jsx';
+import { ManageProject } from './ManageProject.jsx';
 import { ModerationDialog } from './ModerationDialog.jsx';
 import { NotificationsDialog } from './NotificationsDialog.jsx';
 import { ProfileDialog } from './ProfileDialog.jsx';
@@ -29,12 +30,19 @@ const DIALOGS = {
         isOfTheWeek={id === hall.projectOfTheWeekId}
         user={user}
         onToggleLike={store.toggleLike}
-        onMove={store.moveProject}
         onRemove={store.removeProject}
         onReport={() => onOpen({ type: 'report-project', id, subject: projectName(project) })}
         onClose={onClose}
         {...links}
       >
+        {project && canManage(project, user) && (
+          <ManageProject
+            project={project}
+            onMove={store.moveProject}
+            onSaveScreenshot={store.saveScreenshot}
+            onRemoveScreenshot={store.removeScreenshot}
+          />
+        )}
         <Comments
           project={project}
           user={user}

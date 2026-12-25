@@ -13,7 +13,7 @@ const TOP = y - PEDESTAL_HEIGHT;
 const TITLE = 'PROJECT OF THE WEEK';
 const INK = '#2a1b22';
 const GOLD = '#ffd98a';
-const NAME_WIDTH = 76;
+const NAME_WIDTH = 56;
 const SPARKLES = 5;
 
 /** The pedestal and trophy. `time` is in seconds, and stays the same for people who want no motion. */

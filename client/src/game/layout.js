@@ -12,7 +12,11 @@ export const FLOOR = { x: TILE, y: WALL_ROWS * TILE };
 export const SHOWCASE = { x: CARPET_COLUMN, y: WALL_ROWS };
 const SLOT_COLUMNS = [3, 7, 13, 17];
 const PROP_COLUMNS = [5, 15];
-const FIRST_SLOT_ROW = 7;
+const PROP_TYPES = ['decor', 'plant'];
+/** Tiles between wall lamps, which hang between the windows of the side wall. */
+const SCONCE_GAP = 4;
+// Leaves room for the project of the week and its plaques.
+const FIRST_SLOT_ROW = 9;
 const SLOT_ROW_GAP = 4;
 // The corners of the visitor's feet, relative to their position.
 const FEET = [
@@ -68,12 +72,18 @@ export function createLayout(slots, roomDoors = [], showcase = null) {
   const rows = FIRST_SLOT_ROW + slotRows * SLOT_ROW_GAP;
   const slotTiles = Array.from({ length: slots }, (_, slot) => slotTile(slot));
   const props = Array.from({ length: slotRows }, (_, row) =>
-    PROP_COLUMNS.map((x) => ({
+    PROP_COLUMNS.map((x, i) => ({
       x,
       y: FIRST_SLOT_ROW + row * SLOT_ROW_GAP,
-      type: row % 2 ? 'plant' : 'pillar',
+      // Pillars are tall, so the first row has none: they would hide the project of the week.
+      type: row % 2 ? 'pillar' : PROP_TYPES[i],
     })),
   ).flat();
+  /** Where the wall lamps are, as map positions along the side wall. */
+  const sconces = [];
+  for (let row = WALL_ROWS + SCONCE_GAP; row < rows - 1; row += SCONCE_GAP) {
+    sconces.push({ x: FLOOR.x, y: row * TILE });
+  }
   const occupied = new Set(
     [...slotTiles, ...props, showcase ?? []].flat().map(({ x, y }) => `${x},${y}`),
   );
@@ -133,6 +143,7 @@ export function createLayout(slots, roomDoors = [], showcase = null) {
     doors,
     rows,
     props,
+    sconces,
     width: COLUMNS * TILE,
     height: rows * TILE,
     isSolid,

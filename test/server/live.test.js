@@ -5,7 +5,14 @@ import { WebSocket } from 'ws';
 import { LIVE_PATH } from '../../shared/live-protocol.js';
 import { createVisitor, startApp } from '../helpers/start-app.js';
 
-const LOOK = { hair: 'red', skin: 'honey', outfit: 'blue' };
+const LOOK = {
+  hair: 'red',
+  skin: 'honey',
+  outfit: 'blue',
+  hairstyle: 'long',
+  hat: 'cap',
+  glasses: 'round',
+};
 const STATE = { room: 'games', x: 10, y: 20, direction: 'down-left', isMoving: false, look: LOOK };
 
 let app;

@@ -1,5 +1,6 @@
 // Character choices. The browser draws them and the server checks them.
 
+/** Parts that come in colors. */
 export const LOOK_OPTIONS = {
   hair: {
     brown: ['#4a2b2c'],
@@ -27,20 +28,40 @@ export const LOOK_OPTIONS = {
   },
 };
 
-export const DEFAULT_LOOK = { hair: 'brown', skin: 'peach', outfit: 'teal' };
+/** Parts that come in shapes. The first of each is for characters saved before it existed. */
+export const LOOK_SHAPES = {
+  hairstyle: ['short', 'long', 'ponytail', 'bun', 'spiky', 'curly'],
+  hat: ['none', 'cap', 'beanie', 'crown', 'wizard', 'headphones'],
+  glasses: ['none', 'round', 'shades'],
+};
+const COLOR_PARTS = Object.entries(LOOK_OPTIONS).map(([part, colors]) => [
+  part,
+  Object.keys(colors),
+]);
+const SHAPE_PARTS = Object.entries(LOOK_SHAPES);
+const BARE_CHANCE = 0.6;
 
-export function isLook(value) {
-  return Object.entries(LOOK_OPTIONS).every(
-    ([part, choices]) => typeof value?.[part] === 'string' && Object.hasOwn(choices, value[part]),
+/** A clean copy of a character with every part filled in, or null if it isn't a valid one. */
+export function toLook(value) {
+  const look = {};
+  for (const [part] of COLOR_PARTS) look[part] = value?.[part];
+  for (const [part, names] of SHAPE_PARTS) look[part] = value?.[part] ?? names[0];
+  const isValid = [...COLOR_PARTS, ...SHAPE_PARTS].every(([part, names]) =>
+    names.includes(look[part]),
   );
+  return isValid ? look : null;
+}
+
+export const DEFAULT_LOOK = toLook({ hair: 'brown', skin: 'peach', outfit: 'teal' });
+
+function pick(names) {
+  // Most people start without a hat or glasses, so that hairstyles can be seen.
+  if (names[0] === 'none' && Math.random() < BARE_CHANCE) return 'none';
+  return names[Math.floor(Math.random() * names.length)];
 }
 
 export function createRandomLook() {
-  const pick = (choices) => {
-    const names = Object.keys(choices);
-    return names[Math.floor(Math.random() * names.length)];
-  };
   return Object.fromEntries(
-    Object.entries(LOOK_OPTIONS).map(([part, choices]) => [part, pick(choices)]),
+    [...COLOR_PARTS, ...SHAPE_PARTS].map(([part, names]) => [part, pick(names)]),
   );
 }

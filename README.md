@@ -28,6 +28,12 @@ When you deploy, create a second OAuth App for the public address and set `BASE_
 
 The main hall has doors to the Web, Games, AI and Mobile rooms. People choose a room when they add a project, and can move it later from the project's window. Admins can move any project.
 
+## Screenshots
+
+Owners can add one picture to each project. The browser shrinks it to at most 1280 pixels and saves it as a JPEG, which also removes hidden details such as a photo's location. The server checks the type and size again. Pictures are kept in the database, so a backup of that file has everything.
+
+People report a bad picture by reporting its project, and admins can remove just the picture.
+
 ## Project of the week
 
 The golden pedestal in the main hall shows the project that got the most likes from other people in the last seven days. It is worked out from the likes each time, so there is nothing to schedule. If two are level, the one that got there first wins.
@@ -78,38 +84,42 @@ Limits on how often people can do things are in `server/middleware/rate-limits.j
 - **React stays out of the game.** Components call methods on the game object, and the game reports back through callbacks.
 - **Errors.** Throw `HttpError` for anything the visitor should read. Everything else is logged and shown as a generic message.
 - **Database changes.** Add a numbered file to `migrations/`. Never edit one that has already run anywhere.
-- **New rooms.** Add it to `shared/rooms.js`, give it doors in `client/src/game/doors.js` and colors in `client/src/art/room-themes.js`.
+- **New rooms.** Add it to `shared/rooms.js`, give it doors in `client/src/game/doors.js`, colors in `client/src/art/room-themes.js` and a prop in `client/src/art/decor.js`.
+- **New hairstyles, hats and glasses.** Add the name to `shared/character.js` and its picture to `client/src/art/hairstyles.js` or `accessories.js`.
 - **New achievements.** Add it to `shared/achievements.js`, give it a rule in `achievement-service.js` and a badge in `client/src/art/badges.js`.
 - **Names.** Files are `kebab-case`, except components (`Dialog.jsx`) and hooks (`useLook.js`); functions are verbs, and booleans start with `is` or `has`.
 - **Before committing,** run `npm run format`, `npm run lint` and `npm test`. Lint also limits file length, nesting and complexity.
 
 ## API
 
-| Route                                         | Does                                                              | Needs sign-in |
-| --------------------------------------------- | ----------------------------------------------------------------- | ------------- |
-| `GET /api/session`                            | Who is signed in                                                  |               |
-| `GET /auth/github`                            | Starts sign-in                                                    |               |
-| `POST /auth/sign-out`                         | Signs out                                                         |               |
-| `PUT /api/session/look`                       | Saves your character                                              | Yes           |
-| `PUT /api/session/achievements/:id/seen`      | Stops announcing an achievement                                   | Yes           |
-| `GET /api/people/:login`                      | Someone's projects and achievements                               |               |
-| `GET /api/moderation`                         | Reported projects and comments, and banned people                 | Admin         |
-| `DELETE /api/moderation/projects/:id/reports` | Dismisses the reports on a project                                | Admin         |
-| `DELETE /api/moderation/comments/:id/reports` | Dismisses the reports on a comment                                | Admin         |
-| `PUT` / `DELETE /api/moderation/bans/:userId` | Bans someone / lifts a ban                                        | Admin         |
-| `GET /api/notifications`                      | Your 50 newest notifications                                      | Yes           |
-| `PUT /api/notifications/read`                 | Marks yours as read, up to `{ lastId }`                           | Yes           |
-| `GET /api/projects`                           | Lists projects and the number of pedestals in each room           |               |
-| `POST /api/projects`                          | Adds one: `{ url, room, slot, note }`                             | Yes           |
-| `PUT /api/projects/:id/room`                  | Moves your own project, or any if you are an admin: `{ room }`    | Yes           |
-| `DELETE /api/projects/:id`                    | Removes your own project, or any if you are an admin              | Yes           |
-| `PUT /api/projects/:id/visit`                 | Remembers that you opened a project                               | Yes           |
-| `POST /api/projects/:id/reports`              | Reports it: `{ reason, details }`                                 | Yes           |
-| `PUT` / `DELETE /api/projects/:id/like`       | Likes / unlikes                                                   | Yes           |
-| `GET /api/projects/:id/comments?limit=10`     | Its newest comments, newest first                                 |               |
-| `POST /api/projects/:id/comments`             | Adds one: `{ body }`                                              | Yes           |
-| `DELETE /api/comments/:id`                    | Removes your own, any on your project, or any if you are an admin | Yes           |
-| `POST /api/comments/:id/reports`              | Reports it: `{ reason, details }`                                 | Yes           |
+| Route                                         | Does                                                                  | Needs sign-in |
+| --------------------------------------------- | --------------------------------------------------------------------- | ------------- |
+| `GET /api/session`                            | Who is signed in                                                      |               |
+| `GET /auth/github`                            | Starts sign-in                                                        |               |
+| `POST /auth/sign-out`                         | Signs out                                                             |               |
+| `PUT /api/session/look`                       | Saves your character                                                  | Yes           |
+| `PUT /api/session/achievements/:id/seen`      | Stops announcing an achievement                                       | Yes           |
+| `GET /api/people/:login`                      | Someone's projects and achievements                                   |               |
+| `GET /api/moderation`                         | Reported projects and comments, and banned people                     | Admin         |
+| `DELETE /api/moderation/projects/:id/reports` | Dismisses the reports on a project                                    | Admin         |
+| `DELETE /api/moderation/comments/:id/reports` | Dismisses the reports on a comment                                    | Admin         |
+| `PUT` / `DELETE /api/moderation/bans/:userId` | Bans someone / lifts a ban                                            | Admin         |
+| `GET /api/notifications`                      | Your 50 newest notifications                                          | Yes           |
+| `PUT /api/notifications/read`                 | Marks yours as read, up to `{ lastId }`                               | Yes           |
+| `GET /api/projects`                           | Lists projects and the number of pedestals in each room               |               |
+| `POST /api/projects`                          | Adds one: `{ url, room, slot, note }`                                 | Yes           |
+| `PUT /api/projects/:id/room`                  | Moves your own project, or any if you are an admin: `{ room }`        | Yes           |
+| `DELETE /api/projects/:id`                    | Removes your own project, or any if you are an admin                  | Yes           |
+| `GET /api/projects/:id/screenshot`            | Its picture                                                           |               |
+| `PUT /api/projects/:id/screenshot`            | Adds or replaces your own project's picture. The body is a JPEG       | Yes           |
+| `DELETE /api/projects/:id/screenshot`         | Removes the picture from your own project, or any if you are an admin | Yes           |
+| `PUT /api/projects/:id/visit`                 | Remembers that you opened a project                                   | Yes           |
+| `POST /api/projects/:id/reports`              | Reports it: `{ reason, details }`                                     | Yes           |
+| `PUT` / `DELETE /api/projects/:id/like`       | Likes / unlikes                                                       | Yes           |
+| `GET /api/projects/:id/comments?limit=10`     | Its newest comments, newest first                                     |               |
+| `POST /api/projects/:id/comments`             | Adds one: `{ body }`                                                  | Yes           |
+| `DELETE /api/comments/:id`                    | Removes your own, any on your project, or any if you are an admin     | Yes           |
+| `POST /api/comments/:id/reports`              | Reports it: `{ reason, details }`                                     | Yes           |
 
 `/live` is a WebSocket. Its messages are described in `shared/live-protocol.js`.
 

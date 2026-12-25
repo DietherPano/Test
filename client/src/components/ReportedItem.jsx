@@ -3,9 +3,19 @@ import { confirmBan, projectName } from '../projects.js';
 
 /**
  * One reported project or comment, with the decisions an admin can make. `kind` is the word for
- * it, `author` who added it, and `text` what they wrote.
+ * it, `author` who added it, and `text` what they wrote. `children` go below that.
  */
-export function ReportedItem({ item, kind, author, text, isBusy, onKeep, onRemove, onBan }) {
+export function ReportedItem({
+  item,
+  kind,
+  author,
+  text,
+  isBusy,
+  onKeep,
+  onRemove,
+  onBan,
+  children,
+}) {
   function remove() {
     if (confirm(`Remove this ${kind} by ${author}?`)) onRemove();
   }
@@ -22,6 +32,7 @@ export function ReportedItem({ item, kind, author, text, isBusy, onKeep, onRemov
         {kind === 'comment' ? 'Comment' : 'Added'} by {author}
       </p>
       {text && <blockquote>{text}</blockquote>}
+      {children}
       <ul className="report-reasons">
         {item.reports.map((report) => (
           <li key={report.reportedBy}>

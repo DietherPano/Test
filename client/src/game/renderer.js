@@ -1,28 +1,20 @@
 import { fillEllipse } from '../art/canvas.js';
-import { EMOTE_SPRITES } from '../art/emotes.js';
+import { propSprite } from '../art/decor.js';
 import { drawText, drawTextOnSide, fitText, textWidth } from '../art/font.js';
-import {
-  PEDESTAL,
-  PEDESTAL_EMPTY,
-  PEDESTAL_FACE,
-  PEDESTAL_HEIGHT,
-  PILLAR,
-  PLANT,
-} from '../art/furniture.js';
+import { PEDESTAL, PEDESTAL_EMPTY, PEDESTAL_FACE, PEDESTAL_HEIGHT } from '../art/furniture.js';
 import { drawLabel } from '../art/label.js';
 import { ROOM_THEMES } from '../art/room-themes.js';
 import { paintRoom } from '../art/room.js';
 import { TIERS, tierOf, trophyFor } from '../art/trophies.js';
-import { visitorSprites } from '../art/visitor.js';
+import { drawAmbience } from './ambience.js';
 import { FLOOR, TILE, centerOf, slotTile } from './layout.js';
 import { createLighting } from './lighting.js';
+import { drawOverhead, drawPerson } from './people.js';
 import { toScreen } from './projection.js';
 import { drawShowcase, drawShowcaseLight, drawShowcasePrompt } from './showcase.js';
 
 const INK = '#2a1b22';
 const PAPER = '#fbeecb';
-const PROP_SPRITES = { pillar: PILLAR, plant: PLANT };
-const WALK_CYCLE = [1, 0, 2, 0];
 const PLAQUE_TEXT_WIDTH = 56;
 
 /** Where the middle of a tile is on screen. */
@@ -63,6 +55,7 @@ export function createRenderer(canvas, { signal }) {
       width: layout.width - 2 * FLOOR.x,
       length: layout.height - FLOOR.x - FLOOR.y,
       doors,
+      sconces: layout.sconces.map(({ y }) => y - FLOOR.y),
       theme: ROOM_THEMES[roomId],
     });
     const corner = toScreen(FLOOR.x, FLOOR.y);
@@ -120,8 +113,8 @@ export function createRenderer(canvas, { signal }) {
     drawTextOnSide(ctx, likes, faceX, top + PEDESTAL_FACE.y + inset / 2, '#4a3a3c');
   }
 
-  function drawProp(prop, player) {
-    const sprite = PROP_SPRITES[prop.type];
+  function drawProp(prop, player, roomId) {
+    const sprite = propSprite(prop.type, roomId);
     const { x, y } = tileToScreen(prop);
     const top = y + 7 - sprite.height;
     const feet = toScreen(player.x, player.y);
@@ -132,38 +125,23 @@ export function createRenderer(canvas, { signal }) {
     ctx.globalAlpha = 1;
   }
 
-  function drawPerson(person) {
-    const { x, y } = toScreen(person.x, person.y);
-    const frame = person.isMoving ? WALK_CYCLE[Math.floor(person.walkTime) % 4] : 0;
-    ctx.fillStyle = 'rgb(20 10 20 / .4)';
-    fillEllipse(ctx, x, y, 7, 3);
-    const sprite = visitorSprites(person.look)[person.direction][frame];
-    ctx.drawImage(sprite, Math.round(x) - 6, Math.round(y) - 15);
-  }
-
-  /** Name tags and emotes go over the lighting, so they stay readable in the dark. */
-  function drawOverhead(person, name) {
-    const feet = toScreen(person.x, person.y);
-    const x = Math.round(feet.x);
-    let y = Math.round(feet.y) - 24;
-    if (name) {
-      drawLabel(ctx, name, x, y, { color: PAPER, background: INK, border: '#45575c', padding: 1 });
-      y -= 4;
+  /** Soft shadows, so that things stand on the floor instead of floating over it. */
+  function drawShadows({ slots, props, showcase }) {
+    const tiles = [...Array.from({ length: slots }, (_, slot) => slotTile(slot)), ...props];
+    if (showcase) tiles.push(showcase);
+    ctx.fillStyle = 'rgb(24 10 32 / .2)';
+    for (const tile of tiles) {
+      const { x, y } = tileToScreen(tile);
+      fillEllipse(ctx, x + 3, y + 2, 23, 11);
+      fillEllipse(ctx, x + 2, y + 1, 19, 9);
     }
-    if (!person.emote) return;
-    const top = y - 9;
-    ctx.fillStyle = INK;
-    ctx.fillRect(x - 8, top - 4, 16, 15);
-    ctx.fillStyle = PAPER;
-    ctx.fillRect(x - 7, top - 3, 14, 13);
-    ctx.drawImage(EMOTE_SPRITES[person.emote], x - 5, top);
   }
 
   /** Draws things from far to near, so you can walk behind them. */
-  function drawStanding({ layout, projects, projectOfTheWeek, player, others }, time) {
+  function drawStanding({ id: roomId, layout, projects, projectOfTheWeek, player, others }, time) {
     const things = [...others, player].map((person) => ({
       depth: person.x + person.y,
-      draw: () => drawPerson(person),
+      draw: () => drawPerson(ctx, person),
     }));
     const depthOf = (tile) => centerOf(tile.x) + centerOf(tile.y);
     for (let slot = 0; slot < layout.slots; slot++) {
@@ -175,7 +153,7 @@ export function createRenderer(canvas, { signal }) {
       things.push({ depth: depthOf(layout.showcase), draw });
     }
     for (const prop of layout.props) {
-      things.push({ depth: depthOf(prop), draw: () => drawProp(prop, player) });
+      things.push({ depth: depthOf(prop), draw: () => drawProp(prop, player, roomId) });
     }
     things.sort((a, b) => a.depth - b.depth).forEach((thing) => thing.draw());
   }
@@ -207,14 +185,16 @@ export function createRenderer(canvas, { signal }) {
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.translate(-camera.x, -camera.y);
       ctx.drawImage(room.canvas, room.x, room.y);
+      drawShadows(layout);
       projects.forEach((project, slot) => drawGlow(slot, project));
       drawStanding(scene, time);
       projects.forEach((project, slot) => drawPlaque(slot, project));
       lighting.draw(ctx, camera, scene);
+      drawAmbience(ctx, camera, layout, time);
       if (layout.showcase) drawShowcaseLight(ctx, scene.projectOfTheWeek, time);
       layout.doors.forEach(drawDoorName);
-      for (const person of others) drawOverhead(person, person.name ?? 'Guest');
-      drawOverhead(player, null);
+      for (const person of others) drawOverhead(ctx, person, person.name ?? 'Guest');
+      drawOverhead(ctx, player, null);
       if (scene.isAtShowcase) drawShowcasePrompt(ctx);
       if (activeSlot !== null) drawPrompt(activeSlot, projects.has(activeSlot));
     },

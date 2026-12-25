@@ -85,6 +85,8 @@ export function createStore() {
     visitProject: (id) => change(() => api.visitProject(id)),
     addProject: (project) => change(() => api.addProject(project)),
     moveProject: (id, room) => change(() => api.moveProject(id, room)),
+    saveScreenshot: (id, image) => change(() => api.saveScreenshot(id, image)),
+    removeScreenshot: (id) => change(() => api.removeScreenshot(id)),
     removeProject: (id) => change(() => api.removeProject(id)),
     toggleLike: ({ id, isLiked }) => change(() => (isLiked ? api.unlike(id) : api.like(id))),
   };

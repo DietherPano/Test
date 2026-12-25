@@ -11,6 +11,7 @@ export const DEFAULT_LIMITS = {
   api: { limit: 300, windowMs: MINUTE },
   addProject: { limit: 20, windowMs: HOUR },
   addComment: { limit: 30, windowMs: HOUR },
+  saveScreenshot: { limit: 20, windowMs: HOUR },
   report: { limit: 10, windowMs: HOUR },
 };
 
@@ -42,6 +43,10 @@ export function createRateLimiters(limits) {
     addComment: createLimiter(
       limits.addComment,
       reject('You have written a lot of comments. Try again in an hour.'),
+    ),
+    saveScreenshot: createLimiter(
+      limits.saveScreenshot,
+      reject('You have uploaded a lot of screenshots. Try again in an hour.'),
     ),
     report: createLimiter(
       limits.report,

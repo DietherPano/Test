@@ -1,4 +1,4 @@
-import { isLook } from '../../shared/character.js';
+import { toLook } from '../../shared/character.js';
 import { HttpError } from '../lib/http-error.js';
 
 export function createProfileService({ users, projects, achievementService }) {
@@ -18,9 +18,9 @@ export function createProfileService({ users, projects, achievementService }) {
     },
 
     saveLook(user, look) {
-      if (!isLook(look)) throw new HttpError(400, 'That character is not available.');
-      const { hair, skin, outfit } = look;
-      users.saveLook(user.id, { hair, skin, outfit });
+      const cleanLook = toLook(look);
+      if (!cleanLook) throw new HttpError(400, 'That character is not available.');
+      users.saveLook(user.id, cleanLook);
     },
   };
 }

@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { createRandomLook, isLook } from '../../../shared/character.js';
+import { createRandomLook, toLook } from '../../../shared/character.js';
 
 const STORAGE_KEY = 'hall-look';
 
 function loadLook() {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (isLook(saved)) return saved;
+    const saved = toLook(JSON.parse(localStorage.getItem(STORAGE_KEY)));
+    if (saved) return saved;
   } catch {
     // Storage is blocked or damaged, so fall through to a new look.
   }

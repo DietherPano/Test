@@ -5,13 +5,15 @@ export class ApiError extends Error {
   }
 }
 
+/** Sends a Blob as it is, and any other body as JSON. */
 async function request(method, route, body) {
+  const isFile = body instanceof Blob;
   let response;
   try {
     response = await fetch(route, {
       method,
-      headers: body && { 'Content-Type': 'application/json' },
-      body: body && JSON.stringify(body),
+      headers: body && { 'Content-Type': isFile ? body.type : 'application/json' },
+      body: isFile ? body : body && JSON.stringify(body),
     });
   } catch {
     throw new ApiError('Cannot reach the hall. Check your connection and try again.', 0);
@@ -32,6 +34,8 @@ export const api = {
   addProject: (project) => request('POST', '/api/projects', project),
   removeProject: (id) => request('DELETE', `/api/projects/${id}`),
   moveProject: (id, room) => request('PUT', `/api/projects/${id}/room`, { room }),
+  saveScreenshot: (id, image) => request('PUT', `/api/projects/${id}/screenshot`, image),
+  removeScreenshot: (id) => request('DELETE', `/api/projects/${id}/screenshot`),
   reportProject: (id, report) => request('POST', `/api/projects/${id}/reports`, report),
   getComments: (projectId, limit) =>
     request('GET', `/api/projects/${projectId}/comments?limit=${limit}`),

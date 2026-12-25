@@ -47,6 +47,7 @@ test('stores a project with its GitHub details and owner', async () => {
     isMine: true,
     likes: 0,
     commentCount: 0,
+    screenshotVersion: null,
     isLiked: false,
   });
 });

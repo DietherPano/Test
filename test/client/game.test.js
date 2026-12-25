@@ -190,3 +190,14 @@ test('the winner stands in the main hall, whichever room it is in', () => {
   rooms.setHall({ rooms: { main: 12, web: 12 }, projects, projectOfTheWeekId: null });
   assert.equal(rooms.get('main').projectOfTheWeek, null);
 });
+
+test('the plaques of the project of the week cover no other pedestal or trophy', () => {
+  const week = toScreen(centerOf(SHOWCASE.x), centerOf(SHOWCASE.y));
+  for (let y = week.y + 10; y < week.y + 32; y++) {
+    // The title is wide, and the name below it is narrower.
+    const half = y < week.y + 20 ? 46 : 32;
+    for (let x = week.x - half; x <= week.x + half; x++) {
+      assert.equal(layout.findSlotAt(x, y), null);
+    }
+  }
+});

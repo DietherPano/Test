@@ -1,4 +1,6 @@
-export const parseLook = (text) => (text ? JSON.parse(text) : null);
+import { toLook } from '../../shared/character.js';
+
+export const parseLook = (text) => (text ? toLook(JSON.parse(text)) : null);
 
 export function createUserRepository(db) {
   const upsert = db.prepare(`

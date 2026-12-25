@@ -50,20 +50,24 @@ export async function startApp({
   };
 }
 
-/** A minimal browser: keeps cookies and does not follow redirects by itself. */
+/**
+ * A minimal browser: keeps cookies and does not follow redirects by itself. Sends a Buffer as it
+ * is, and any other body as JSON.
+ */
 export function createVisitor(baseUrl) {
   const cookies = new Map();
 
   async function send(method, route, { body, headers } = {}) {
+    const isRaw = Buffer.isBuffer(body);
     const response = await fetch(new URL(route, baseUrl), {
       method,
       redirect: 'manual',
       headers: {
         Cookie: [...cookies].map(([name, value]) => `${name}=${value}`).join('; '),
-        ...(body && { 'Content-Type': 'application/json' }),
+        ...(body && !isRaw && { 'Content-Type': 'application/json' }),
         ...headers,
       },
-      body: body && JSON.stringify(body),
+      body: isRaw ? body : body && JSON.stringify(body),
     });
     for (const cookie of response.headers.getSetCookie()) {
       const [, name, value] = cookie.match(/^([^=]+)=([^;]*)/);

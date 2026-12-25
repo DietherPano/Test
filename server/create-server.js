@@ -7,6 +7,7 @@ import { createCommentRepository } from './repositories/comment-repository.js';
 import { createNotificationRepository } from './repositories/notification-repository.js';
 import { createProjectRepository } from './repositories/project-repository.js';
 import { createReportRepository } from './repositories/report-repository.js';
+import { createScreenshotRepository } from './repositories/screenshot-repository.js';
 import { createSessionRepository } from './repositories/session-repository.js';
 import { createUserRepository } from './repositories/user-repository.js';
 import { createAchievementService } from './services/achievement-service.js';
@@ -16,6 +17,7 @@ import { createModerationService } from './services/moderation-service.js';
 import { createNotificationService } from './services/notification-service.js';
 import { createProfileService } from './services/profile-service.js';
 import { createProjectService } from './services/project-service.js';
+import { createScreenshotService } from './services/screenshot-service.js';
 
 /** Wires the layers together and returns an HTTP server that is ready to listen. */
 export function createServer({
@@ -31,6 +33,7 @@ export function createServer({
   const users = createUserRepository(db);
   const projects = createProjectRepository(db);
   const comments = createCommentRepository(db);
+  const projectReports = createReportRepository(db, { table: 'reports', column: 'project_id' });
   const authService = createAuthService({
     users,
     sessions: createSessionRepository(db),
@@ -51,9 +54,14 @@ export function createServer({
     github,
   });
   const commentService = createCommentService({ comments, projects, notificationService });
+  const screenshotService = createScreenshotService({
+    screenshots: createScreenshotRepository(db),
+    projects,
+    projectReports,
+  });
   const profileService = createProfileService({ users, projects, achievementService });
   const moderationService = createModerationService({
-    projectReports: createReportRepository(db, { table: 'reports', column: 'project_id' }),
+    projectReports,
     commentReports: createReportRepository(db, {
       table: 'comment_reports',
       column: 'comment_id',
@@ -70,6 +78,7 @@ export function createServer({
       authService,
       projectService,
       commentService,
+      screenshotService,
       profileService,
       achievementService,
       moderationService,

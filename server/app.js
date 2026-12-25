@@ -10,6 +10,7 @@ import { createNotificationRoutes } from './routes/notification-routes.js';
 import { createPeopleRoutes } from './routes/people-routes.js';
 import { createProjectRoutes } from './routes/project-routes.js';
 import { createHallSender } from './routes/send-hall.js';
+import { createScreenshotRoutes } from './routes/screenshot-routes.js';
 import { createSessionRoutes } from './routes/session-routes.js';
 
 /** Builds the HTTP app. `serveClient` is the middleware that serves the browser code. */
@@ -34,6 +35,7 @@ export function createApp({ services, github, baseUrl, serveClient, limits, trus
     createSessionRoutes({ signInUrl, github, profileService, achievementService }),
   );
   app.use('/api/projects', createProjectRoutes({ ...services, limiters, sendHall }));
+  app.use('/api/projects', createScreenshotRoutes({ ...services, limiters, sendHall }));
   app.use('/api/comments', createCommentRoutes({ ...services, limiters, sendHall }));
   app.use('/api/notifications', createNotificationRoutes({ ...services, sendHall }));
   app.use('/api/people', createPeopleRoutes({ profileService }));

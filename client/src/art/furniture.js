@@ -11,11 +11,19 @@ export const PEDESTAL_HEIGHT = 27;
 export const PEDESTAL_FACE = { x: 5, y: 24, width: 11 };
 
 const pedestal = (body, trim) =>
-  drawSprite(32, 44, (_rect, g) => {
+  drawSprite(32, 44, (rect, g) => {
     drawBox(g, { x: 16, bottom: 44, radius: 15, height: 4, ...body });
     drawBox(g, { x: 16, bottom: 38, radius: 11, height: 17, ...body });
     drawBox(g, { x: 16, bottom: 23, radius: 14, height: 2, ...trim });
     drawBox(g, { x: 16, bottom: 21, radius: 14, height: 4, ...body });
+    // The edge that faces the viewer catches the light.
+    for (const [y, height] of [
+      [17, 4],
+      [23, 14],
+      [40, 3],
+    ]) {
+      rect(body.top, 15, y, 1, height);
+    }
   });
 export const PEDESTAL = pedestal(MARBLE, BRASS);
 export const PEDESTAL_GOLD = pedestal(GOLD, MARBLE);

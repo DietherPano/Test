@@ -66,7 +66,14 @@ test('supporter and grand tour need five projects by other people', async () => 
 test('a profile shows projects, badges and character to anyone', async () => {
   const [{ id }] = (await addProjects(ada, 'ada', ['one'])).projects;
   await bob.send('PUT', `/api/projects/${id}/like`);
-  const look = { hair: 'red', skin: 'honey', outfit: 'blue' };
+  const look = {
+    hair: 'red',
+    skin: 'honey',
+    outfit: 'blue',
+    hairstyle: 'long',
+    hat: 'cap',
+    glasses: 'round',
+  };
   assert.equal((await ada.send('PUT', '/api/session/look', { body: look })).status, 204);
   assert.deepEqual((await ada.send('GET', '/api/session')).data.user, {
     login: 'ada',

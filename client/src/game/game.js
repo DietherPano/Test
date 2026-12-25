@@ -11,7 +11,7 @@ import { createRooms } from './rooms.js';
 
 const WALK_SPEED = 84; // pixels per second
 const REACH = 27;
-const START_ROW = 7; // clear of the plaque of the project of the week
+const START_ROW = 8; // between the plaques of the project of the week and the first pillar
 const MAX_FRAME_SECONDS = 0.05;
 
 /**

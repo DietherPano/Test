@@ -2,10 +2,10 @@ import { useEffect } from 'react';
 import { ROOMS } from '../../../shared/rooms.js';
 import { TIERS, tierOf } from '../art/trophies.js';
 import { useAction } from '../hooks/useAction.js';
-import { projectName } from '../projects.js';
+import { canManage, projectName } from '../projects.js';
 import { Dialog } from './Dialog.jsx';
 import { ErrorText } from './ErrorText.jsx';
-import { RoomSelect } from './RoomSelect.jsx';
+import { Screenshot } from './Screenshot.jsx';
 
 function describe({ likes, language, stars }) {
   const parts = [`${TIERS[tierOf(likes)].name} trophy`];
@@ -14,33 +14,12 @@ function describe({ likes, language, stars }) {
   return parts.join(', ');
 }
 
-const isManager = (project, user) => project.isMine || Boolean(user?.isAdmin);
-
-function MoveProject({ project, onMove }) {
-  const { isBusy, error, run } = useAction();
-
-  return (
-    <>
-      <RoomSelect
-        value={project.room}
-        disabled={isBusy}
-        onChange={(event) => {
-          const { value } = event.target;
-          run(() => onMove(project.id, value));
-        }}
-      />
-      <ErrorText>{error}</ErrorText>
-    </>
-  );
-}
-
 /** `children` go below the project, inside the same window. */
 export function ProjectDialog({
   project,
   isOfTheWeek,
   user,
   onToggleLike,
-  onMove,
   onRemove,
   onReport,
   onOpenProfile,
@@ -57,8 +36,6 @@ export function ProjectDialog({
   }, [isGone, onClose]);
   if (isGone) return null;
 
-  const canManage = isManager(project, user);
-
   function toggleLike() {
     if (user) run(() => onToggleLike(project));
     else onNeedSignIn();
@@ -74,6 +51,7 @@ export function ProjectDialog({
     <Dialog title={projectName(project)} onClose={onClose}>
       {isOfTheWeek && <p className="of-the-week">Project of the week</p>}
       <p className="meta">{describe(project)}</p>
+      <Screenshot project={project} />
       {project.description && <p>{project.description}</p>}
       {project.note && <blockquote>{project.note}</blockquote>}
       <p className="meta">
@@ -102,13 +80,12 @@ export function ProjectDialog({
             Report
           </button>
         )}
-        {canManage && (
+        {canManage(project, user) && (
           <button type="button" className="quiet" disabled={isBusy} onClick={remove}>
-            Remove
+            Remove project
           </button>
         )}
       </div>
-      {canManage && <MoveProject project={project} onMove={onMove} />}
       {children}
     </Dialog>
   );
